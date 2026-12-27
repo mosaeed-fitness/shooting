@@ -1439,6 +1439,21 @@ function endRun(){
   S.run=null;save();toast('خلصت رماية اليوم');go('summary');
 }
 /* خلاصة الاختبار: ترتيب + أحسن وأضعف + مين اتحسن */
+/* ترتيب موحّد: النتيجة، ثم نسبة الإصابة، ثم الدقة (القرب من السنتر)، ثم متوسط البعد — والتعادل يفضل تعادل */
+function rankCmp(a,b){
+  const A=(a.score==null?-1:a.score), B=(b.score==null?-1:b.score);
+  if(B!==A)return B-A;
+  const ah=a.planned?(a.hits||0)/a.planned:0, bh=b.planned?(b.hits||0)/b.planned:0;
+  if(Math.abs(bh-ah)>1e-6)return bh-ah;
+  const ap=(a.prec!=null?a.prec:-1), bp=(b.prec!=null?b.prec:-1);
+  if(Math.abs(bp-ap)>1e-6)return bp-ap;
+  const ac=(a.cm!=null?a.cm:999), bc=(b.cm!=null?b.cm:999);
+  if(Math.abs(bc-ac)>1e-6)return ac-bc;
+  return 0;
+}
+function tieNames(list){
+  return list.map(function(r){return esc(r.name);}).join(' و ')+(list.length>1?' (تعادل)':'');
+}
 function buildSummary(run){
   const rows=[];
   if(!run)return {when:nowLocal(),setup:null,rows:rows};
@@ -1695,12 +1710,16 @@ function dayStat(rows){
     if(x.cmAvg!=null){cmS+=x.cmAvg;cmN++;}
     (x.missReasons||[]).forEach(function(v){if(v)reasons.push(v);});
   });
-  const sc=rows.filter(function(r){return r.x.score!=null;});
-  const best=sc.length?sc.reduce(function(a,b){return b.x.score>a.x.score?b:a;}):null;
-  const weak=sc.length?sc.reduce(function(a,b){return b.x.score<a.x.score?b:a;}):null;
+  const sc=rows.filter(function(r){return r.x.score!=null;}).map(function(r){
+    return {name:(r.s.name||'بدون اسم'),score:r.x.score,hits:(r.x.hits||0),planned:(r.x.planned||0),
+            prec:(r.x.prec!=null?r.x.prec:null),cm:(r.x.cmAvg!=null?r.x.cmAvg:null)};});
+  sc.sort(rankCmp);
+  const best=sc.length?sc[0]:null, weak=sc.length?sc[sc.length-1]:null;
+  const bestTie=sc.length?sc.filter(function(o){return rankCmp(o,sc[0])===0;}):[];
+  const weakTie=sc.length?sc.filter(function(o){return rankCmp(o,sc[sc.length-1])===0;}):[];
   return {hits:hits,planned:planned,pct:planned?Math.round(hits/planned*100):0,
     prec:precN?Math.round(precS/precN):null, cm:cmN?+(cmS/cmN).toFixed(1):null,
-    best:best, weak:weak, top:topMiss(reasons), reasons:reasons,
+    best:best, weak:weak, bestTie:bestTie, weakTie:weakTie, top:topMiss(reasons), reasons:reasons,
     tags:weakTagsOf(rows.map(function(r){return r.x;}))};
 }
 function viewReportAll(){
@@ -1737,8 +1756,8 @@ function viewReportAll(){
      '<div class="tile"><div class="k">متوسط البعد</div><div class="v num">'+(T.cm!=null?T.cm:'—')+'</div></div>'+
      '<div class="tile"><div class="k">أكثر خطأ</div><div class="v" style="font-size:13px;line-height:1.3">'+(T.top?esc(T.top.tag):'—')+'</div></div></div>';
   if(T.best||T.weak){
-    h+='<div class="item"><div class="kv"><span>أفضل رامي في الفترة</span><b>'+(T.best?(esc(T.best.s.name||'')+' — <span class="num">'+T.best.x.score+'</span>'):'—')+'</b></div>'+
-       '<div class="kv"><span>أضعف رامي في الفترة</span><b>'+(T.weak?(esc(T.weak.s.name||'')+' — <span class="num">'+T.weak.x.score+'</span>'):'—')+'</b></div></div>';
+    h+='<div class="item"><div class="kv"><span>أفضل رامي في الفترة</span><b>'+(T.best?(tieNames(T.bestTie)+' — <span class="num">'+T.best.score+'</span>'):'—')+'</b></div>'+
+       '<div class="kv"><span>أضعف رامي في الفترة</span><b>'+(T.weak?(tieNames(T.weakTie)+' — <span class="num">'+T.weak.score+'</span>'):'—')+'</b></div></div>';
   }
   /* يوم بيوم */
   keys.forEach(function(k){
@@ -1748,8 +1767,8 @@ function viewReportAll(){
     h+='<div class="item"><div class="kv"><span>إجمالي اليوم</span><b><span class="num">'+D.hits+'</span> إصابة من <span class="num">'+D.planned+'</span> ('+D.pct+'%)</b></div>'+
        '<div class="kv"><span>متوسط الدقة</span><b>'+(D.prec!=null?'<span class="num">'+D.prec+'%</span>':'—')+'</b></div>'+
        '<div class="kv"><span>متوسط البعد عن السنتر</span><b>'+(D.cm!=null?'<span class="num">'+D.cm+'</span> سم':'—')+'</b></div>'+
-       '<div class="kv"><span>أفضل رامي اليوم</span><b>'+(D.best?(esc(D.best.s.name||'')+' — <span class="num">'+D.best.x.score+'</span>'):'—')+'</b></div>'+
-       '<div class="kv"><span>أضعف رامي اليوم</span><b>'+(D.weak?(esc(D.weak.s.name||'')+' — <span class="num">'+D.weak.x.score+'</span>'):'—')+'</b></div>'+
+       '<div class="kv"><span>أفضل رامي اليوم</span><b>'+(D.best?(tieNames(D.bestTie)+' — <span class="num">'+D.best.score+'</span>'):'—')+'</b></div>'+
+       '<div class="kv"><span>أضعف رامي اليوم</span><b>'+(D.weak?(tieNames(D.weakTie)+' — <span class="num">'+D.weak.score+'</span>'):'—')+'</b></div>'+
        (D.top?'<div class="kv"><span>أكثر خطأ تكرارًا</span><b>'+esc(D.top.tag)+' (<span class="num">'+D.top.n+'</span>)</b></div>':'')+
        (D.tags.length?'<div class="hintline" style="margin-top:6px">نقاط الضعف: '+D.tags.map(function(t){return esc(t.tag)+' ('+t.n+')';}).join(' • ')+'</div>':'')+
        '</div>';
@@ -1867,7 +1886,12 @@ function viewSummary(){
   if(!sm||!sm.rows.length)return '<div class="empty">مفيش خلاصة لم يُختبر.<br>اعمل اختبار الأول.</div>'+
     '<div class="row" style="margin-top:10px"><button class="btn" onclick="go(\'home\')">رجوع للرماة</button></div>';
   const rows=sm.rows;
-  const best=rows[0], weak=rows[rows.length-1];
+  const ranked=rows.slice().sort(rankCmp);
+  const bestList=ranked.filter(function(r){return rankCmp(r,ranked[0])===0;});
+  const weakList=ranked.filter(function(r){return rankCmp(r,ranked[ranked.length-1])===0;});
+  const rankOf=[];let _rk=0,_prev=null;
+  ranked.forEach(function(r,i){ if(i===0||rankCmp(r,_prev)!==0)_rk=i+1; rankOf.push(_rk); _prev=r; });
+  const best=bestList[0], weak=weakList[0];
   const up=rows.filter(r=>r.delta!=null&&r.delta>0), down=rows.filter(r=>r.delta!=null&&r.delta<0);
   let h=stepBar('نهاية الاختبار','كل اللي كانوا في المجموعة ونتيجة كل واحد: مين أحسن، مين أضعف، وأكثر خطأ اتكرر.');
   h+='<div class="hero"><div class="lbl">خلاصة الاختبار</div><div class="big" style="font-size:var(--fs-h)">النتيجة النهائية</div>'+
@@ -1875,18 +1899,19 @@ function viewSummary(){
     (sm.setup?('<div class="hintline" style="margin-top:8px">'+esc(sm.setup.kind)+' • '+esc(sm.setup.pos)+' • '+esc(weaponName(sm.setup.weapon))+' • '+esc(faceName(sm.setup.face))+' • <span class="num">'+sm.setup.planned+'</span> طلقة</div>'):'')+
     '</div>';
   h+='<div class="tiles t2" style="margin-bottom:12px">'+
-     '<div class="tile acc"><div class="k">أحسن رامي</div><div class="v" style="font-size:17px">'+esc(best.name)+'</div><div class="hintline num">'+(best.score!=null?best.score:'—')+'</div></div>'+
-     '<div class="tile"><div class="k">أضعف رامي</div><div class="v" style="font-size:17px">'+esc(weak.name)+'</div><div class="hintline num">'+(weak.score!=null?weak.score:'—')+'</div></div>'+
+     '<div class="tile acc"><div class="k">أحسن رامي</div><div class="v" style="font-size:17px">'+tieNames(bestList)+'</div><div class="hintline num">'+(best.score!=null?best.score:'—')+'</div></div>'+
+     '<div class="tile"><div class="k">أضعف رامي</div><div class="v" style="font-size:17px">'+tieNames(weakList)+'</div><div class="hintline num">'+(weak.score!=null?weak.score:'—')+'</div></div>'+
      '</div>';
   h+='<div class="sec"><h2>الترتيب</h2><span class="cnt"><span class="num">'+rows.length+'</span> رامي</span></div>';
-  rows.forEach(function(r,i){
-    const medal=i===0?'🥇':(i===1?'🥈':(i===2?'🥉':''));
+  ranked.forEach(function(r,i){
+    const rk=rankOf[i];
+    const medal=(rk===1&&bestList.length===1)?'🥇':(rk===2?'🥈':(rk===3?'🥉':''));
     const dlt=(r.delta==null)?'<span class="hintline">أول رماية</span>'
       :(r.delta>0?'<span class="pill g">▲ <span class="num">+'+r.delta+'</span></span>'
       :(r.delta<0?'<span class="pill" style="color:#e08a8a">▼ <span class="num">'+r.delta+'</span></span>'
       :'<span class="hintline">زي المرة اللي فاتت</span>'));
     h+='<div class="item" onclick="go(\'shooter\',\''+r.id+'\')" style="display:flex;align-items:center;gap:12px">'+
-      '<div style="width:30px;text-align:center;font-weight:900;color:var(--accent)">'+(medal||('<span class="num">'+(i+1)+'</span>'))+'</div>'+
+      '<div style="width:30px;text-align:center;font-weight:900;color:var(--accent)">'+(medal||('<span class="num">'+rk+'</span>'))+'</div>'+
       '<div style="min-width:0;flex:1"><div style="font-weight:800;font-size:15.5px">'+esc(r.name)+'</div>'+
       '<div class="hintline"><span class="num">'+r.hits+'/'+r.planned+'</span> إصابة'+(r.out!=null?(' • خارج <span class="num">'+r.out+'</span>'):'')+
         (r.prec!=null?(' • دقة <span class="num">'+r.prec+'%</span>'):'')+(r.cm!=null?(' • <span class="num">'+r.cm+'</span> سم'):'')+
