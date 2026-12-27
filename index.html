@@ -1328,8 +1328,16 @@ function defSetup(){
   return {kind:L.kind||SESSION_KINDS[0], pos:L.pos||POSITIONS[0], planned:L.planned||5,
           weapon:L.weapon||(WEAPONS[0]||{}).id, face:'half', when:nowLocal()};   /* الشكل الافتراضي: نصفي */
 }
+function doneToday(s){
+  const d=String(pickWhenDay()||today());
+  return (s.sessions||[]).some(function(x){ return String(whenOf(x)).slice(0,10)===d; });
+}
+function pickWhenDay(){
+  const w=(pickSetup&&pickSetup.when)||(S.run&&S.run.when)||nowLocal();
+  return String(w).slice(0,10);
+}
 function startRunSetup(){
-  pickSel=(S.run?S.run.ids.slice():[]);
+  pickSel=(S.run?S.run.ids.slice():S.shooters.filter(function(s){return !doneToday(s);}).map(function(s){return s.id;}));
   pickSetup=(S.run&&S.run.setup)?Object.assign({},S.run.setup):defSetup();
   go('runSetup');
 }
@@ -1338,7 +1346,12 @@ function setPickWhen(v){ if(!pickSetup)pickSetup=defSetup(); if(v)pickSetup.when
 function toggleRunPick(id){
   if(!pickSel)pickSel=[];
   const i=pickSel.indexOf(id);
-  if(i>=0)pickSel.splice(i,1);else pickSel.push(id);
+  if(i>=0){pickSel.splice(i,1);render();return;}
+  const sh=S.shooters.find(function(x){return x.id===id;});
+  if(sh&&doneToday(sh)){
+    if(!confirm('«'+(sh.name||'الرامي')+'» متسجل النهاردة قبل كده — تحب تسجله تاني؟'))return;
+  }
+  pickSel.push(id);
   render();
 }
 function viewRunSetup(){
@@ -1355,16 +1368,17 @@ function viewRunSetup(){
   h+='</div>';
   h+='<label>تاريخ ووقت الرماية</label><input id="pick_when" type="datetime-local" value="'+esc(p.when||nowLocal())+'" onchange="setPickWhen(this.value)">';
   h+='<div class="sec"><h2>الرماة المتواجدون</h2><span class="cnt"><span class="num">'+picks.length+'</span> مختار</span></div>';
-  if(S.shooters.length)h+='<div class="row" style="margin-top:0;margin-bottom:8px"><button class="btn alt sm" onclick="pickSel=S.shooters.map(x=>x.id);render()">تحديد الكل</button>'+
+  if(S.shooters.length)h+='<div class="row" style="margin-top:0;margin-bottom:8px"><button class="btn alt sm" onclick="pickSel=S.shooters.filter(x=>!doneToday(x)).map(x=>x.id);render()">تحديد الكل</button>'+
      '<button class="btn alt sm" onclick="pickSel=[];render()">إلغاء الكل</button></div>';
   if(!S.shooters.length)h+='<div class="empty">لا يوجد رماة مسجّلون.<br>ضيف رامي الأول.</div>';
   S.shooters.forEach(s=>{
     const on=picks.indexOf(s.id)>=0;
-    h+='<div class="item" onclick="toggleRunPick(\''+s.id+'\')" style="display:flex;align-items:center;gap:12px;'+(on?'border-color:var(--accent)':'')+'">'+
+    const was=doneToday(s);
+    h+='<div class="item" onclick="toggleRunPick(\''+s.id+'\')" style="display:flex;align-items:center;gap:12px;'+(on?'border-color:var(--accent)':'')+(was?' opacity:.55':'')+'">'+
       '<div style="width:26px;height:26px;border-radius:8px;border:2px solid '+(on?'var(--accent)':'var(--line)')+';background:'+(on?'var(--accent)':'transparent')+';display:flex;align-items:center;justify-content:center;color:var(--on-accent);font-weight:900">'+(on?'✓':'')+'</div>'+
       '<div style="min-width:0;flex:1"><div style="font-weight:800;font-size:15.5px">'+esc(s.name||'بدون اسم')+'</div>'+
       '<div class="hintline">'+esc(s.rank||'بدون رتبة')+(s.safety&&s.safety.v?' <span class="pill" style="flex:0 0 auto;background:#3a1414;color:#ff8f8f;border-color:#5a1f1f">⚠ أمن الميدان</span>':'')+'</div></div>'+
-      ((S.run&&S.run.done&&S.run.done[s.id])?'<span class="pill g" style="flex:0 0 auto">✓ تم الاختبار</span>':'')+'</div>';
+      ((S.run&&S.run.done&&S.run.done[s.id])?'<span class="pill g" style="flex:0 0 auto">✓ تم الاختبار</span>':(was?'<span class="pill g" style="flex:0 0 auto">✓ تم اختباره</span>':''))+'</div>';
   });
   h+='<div class="row" style="margin-top:8px"><button class="btn alt" onclick="openShooter()">＋ رامي جديد</button></div>';
   h+='<button class="btn block" style="margin-top:12px" onclick="beginRun()">ابدأ الاختبار'+(picks.length?(' ('+picks.length+')'):'')+'</button>';
