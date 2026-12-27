@@ -941,15 +941,15 @@ function reportFaceSVG(fid, shots, size){
   /* هامش يكفي الرقم اللي تحت كل طلقة — عشان مايتقطعش عند حد الكارت */
   const span0=Math.max(maxX-minX,maxY-minY)||1;
   const fs0=span0*0.055;
-  minX-=fs0*2.6; maxX+=fs0*3.4; minY-=fs0*2.2; maxY+=fs0*7.6;
+  minX-=fs0*2.6; maxX+=fs0*4.8; minY-=fs0*2.4; maxY+=fs0*8.0;
   const vx=minX, vy=minY, vw=(maxX-minX), vh=(maxY-minY);
   let sh='';
   list.forEach(function(p){
     const x=(p.dx!=null?p.dx:p.x), y=(p.dy!=null?p.dy:p.y);
     const fs=Math.max(vw,vh)*0.055;
     sh+=holeMarkup(x,y,fs*0.80,p.miss,false);
-    sh+='<text x="'+(x+fs*1.25).toFixed(3)+'" y="'+(y-fs*0.55).toFixed(3)+'" font-size="'+(fs*1.2).toFixed(3)+'" fill="#f3d8a6" font-weight="800" font-family="system-ui,sans-serif" text-anchor="start">'+(p.i+1)+'</text>';
-    if(p.cm!=null)sh+='<text x="'+x.toFixed(3)+'" y="'+(y+fs*2.5).toFixed(3)+'" font-size="'+(fs*1.0).toFixed(3)+'" fill="'+(p.miss?'#c9d0d6':'#ffd79a')+'" font-family="system-ui,sans-serif" text-anchor="middle">'+p.cm.toFixed(1)+'</text>';
+    sh+='<text x="'+(x+fs*1.5).toFixed(3)+'" y="'+(y-fs*1.2).toFixed(3)+'" font-size="'+(fs*1.25).toFixed(3)+'" fill="#141210" stroke="#fffdf6" stroke-width="'+(fs*0.32).toFixed(3)+'" paint-order="stroke" stroke-linejoin="round" font-weight="800" font-family="system-ui,sans-serif" text-anchor="start">'+(p.i+1)+'</text>';
+    if(p.cm!=null)sh+='<text x="'+x.toFixed(3)+'" y="'+(y+fs*2.8).toFixed(3)+'" font-size="'+(fs*1.05).toFixed(3)+'" fill="#141210" stroke="#fffdf6" stroke-width="'+(fs*0.28).toFixed(3)+'" paint-order="stroke" stroke-linejoin="round" font-weight="700" font-family="system-ui,sans-serif" text-anchor="middle">'+p.cm.toFixed(1)+'</text>';
   });
   /* مسطرة بالسنتيمتر تحت الشكل — عشان القارئ يشوف المقاس الحقيقي */
   let ruler='';
@@ -1062,7 +1062,7 @@ function drawShots(){
     const miss=(isRectFace(sess.face)&&!sh.on);
     h+=holeMarkup(p.x,p.y,(on?0.052:0.043),miss,on);
     const txt=isRectFace(sess.face)?String(i+1):(sh.s!=null?String(sh.s):'');
-    h+='<text x="'+(p.x+0.055).toFixed(4)+'" y="'+(p.y-0.05).toFixed(4)+'" font-size="0.11" fill="#f6d79b" font-family="sans-serif">'+txt+'</text>';
+    h+='<text x="'+(p.x+0.078).toFixed(4)+'" y="'+(p.y-0.075).toFixed(4)+'" font-size="0.105" fill="#12110f" stroke="#fff8e6" stroke-width="0.026" paint-order="stroke" stroke-linejoin="round" font-weight="800" font-family="system-ui,sans-serif">'+txt+'</text>';
   });
   g.innerHTML=h;
   saveLiveSoon();
