@@ -805,9 +805,7 @@ function viewSession(){
        '<div style="font-size:14px;color:var(--mut)">إصابات: <span class="num" id="uHits">'+hits+'</span>'+
        '<span id="uOut">'+(outShots()>0?(' — خارج: <span class="num">'+outShots()+'</span>'):'')+'</span></div>'+
        (sc!=null?('<div><span class="pill g">النتيجة <span class="num" id="uScore">'+sc+'</span></span></div>'):'')+'</div>';
-    const _g=isRectFace(sess.face)?faceGeom(sess.face):null;
-    const _ar=_g?(_g.h/_g.w):1;
-    h+='<div class="targetWrap" style="max-width:min(100%,calc((100dvh - 430px) / '+_ar.toFixed(3)+'))">'+targetSVG()+'</div>';
+    h+='<div class="targetWrap" style="max-width:min(100%,calc(100dvh - 430px))">'+targetSVG()+'</div>';
     h+='<div class="hintline" id="shotInfo" style="text-align:center;margin:0 0 4px"></div>';
     h+='<div class="chips" id="shotChips"></div>';
     if(sess.shots.length>=sess.planned)h+='<div class="hintline" style="text-align:center;margin-bottom:8px">غير مسموح — استنفذت الذخيرة — احذف طلقة لو محتاج تعدّل</div>';
