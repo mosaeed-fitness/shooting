@@ -1108,11 +1108,19 @@ function pickSess(btn,key,val){
     if(S.run){S.run.setup=Object.assign({},S.run.setup||{},{planned:val});save();}
     drawShots();
   }
-  if(key==='face'&&sess.shots&&sess.shots.length){
-    sess.shots.forEach(function(sh2){
-      const r=isRectFace(val)?scoreOnRect(val,sh2.x,sh2.y):scoreFor(sh2.x,sh2.y);
-      sh2.s=r.s;sh2.xi=!!r.x;sh2.on=!!r.on;sh2.inRect=!!r.inRect;
-    });
+  if(key==='face'){
+    /* الشكل اتغيّر — نعيد تقييم الطلقات على الشكل الجديد ونرسم اللوحة من جديد */
+    if(sess.shots&&sess.shots.length){
+      sess.shots.forEach(function(sh2){
+        const r=isRectFace(val)?scoreOnRect(val,sh2.x,sh2.y):scoreFor(sh2.x,sh2.y);
+        sh2.s=r.s;sh2.xi=!!r.x;sh2.on=!!r.on;sh2.inRect=!!r.inRect;
+      });
+    }
+    selShot=-1;
+    closeSheet();
+    render();
+    toast('الشكل: '+faceName(val));
+    return;
   }
   updateSetline();
 }
