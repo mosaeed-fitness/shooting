@@ -173,7 +173,7 @@ body.sheetopen .savebar{display:none}
 <main id="view"></main>
 <nav id="tabs">
 <button data-nav="home" onclick="go('home')"><span class="ic">🎯</span>الرماة</button>
-<button data-nav="run" onclick="goRunTab()"><span class="ic">📋</span>اختبار النهاردة</button>
+<button data-nav="run" onclick="goRunTab()"><span class="ic">📋</span>رماية اليوم</button>
 <button data-nav="backup" onclick="go('backup')"><span class="ic">💾</span>النسخة</button>
 </nav>
 <div class="sheet-wrap" id="sw" onclick="if(event.target===this)closeSheet()"><div class="sheet" id="sheet"></div></div>
@@ -602,11 +602,11 @@ function viewHome(){
     '<div class="sub"><span class="num">'+totalSess+'</span> رماية مسجلة • '+esc(WEAPONS.map(w=>w.name).join(' • '))+'</div></div>';
   if(S.run){
     const pend=runPending();
-    h+='<button class="btn block" onclick="go(\'run\')">▶ كمّل اختبار النهاردة — فاضل <span class="num">'+pend.length+'</span></button>';
+    h+='<button class="btn block" onclick="go(\'run\')">▶ كمّل رماية اليوم — فاضل <span class="num">'+pend.length+'</span></button>';
   }else{
     if(S.lastSummary&&S.lastSummary.rows&&S.lastSummary.rows.length&&!S.run)
       h+='<div class="row" style="margin-top:8px"><button class="btn alt" onclick="go(\'summary\')">📊 خلاصة آخر اختبار</button></div>';
-    h+='<button class="btn block" onclick="startRunSetup()">▶ ابدأ اختبار النهاردة</button>';
+    h+='<button class="btn block" onclick="startRunSetup()">▶ ابدأ رماية اليوم</button>';
     h+='<div class="row" style="margin-top:8px"><button class="btn alt" onclick="go(\'prec\')">🏆 ترتيب الدقة</button><button class="btn alt" onclick="go(\'daily\')">📄 تقرير اليوم</button></div>';
     h+='<div class="row" style="margin-top:8px"><button class="btn alt" onclick="go(\'repall\')">📊 تقرير شامل — كل الرماة</button></div>';
   }
@@ -1256,7 +1256,10 @@ function commitRecord(rec,s,sid,inRun){
   if(inRun){
     const nx=runPending()[0];
     if(nx&&nx!==sid){ openSession(nx); return; }   /* على طول للرامي اللي بعده */
-    go('run'); return;
+    /* آخر رامي في المجموعة — نهاية الاختبار */
+    S.lastSummary=buildSummary(S.run);
+    S.run=null;save();
+    go('summary'); return;
   }
   go('shooter',sid);
 }
@@ -1388,16 +1391,16 @@ function beginRun(){
   if(first)openSession(first);else go('run');
 }
 function viewRun(){
-  if(!S.run){return '<div class="empty">لا يوجد اختبار جارٍ</div><div class="row" style="margin-top:10px"><button class="btn" onclick="startRunSetup()">ابدأ اختبار</button></div>';}
+  if(!S.run){return '<div class="empty">مفيش رماية شغالة دلوقتي</div><div class="row" style="margin-top:10px"><button class="btn" onclick="startRunSetup()">ابدأ رماية</button></div>';}
   const total=S.run.ids.length,done=runDoneCount(),pend=runPending();
-  let _sb=stepBar('اختبار النهاردة','كل رامي لوحده — سجّل نتيجته واضغط «حفظ والتالي».');
-  let h=_sb+'<div class="hero"><div class="lbl">اختبار النهاردة</div>'+
+  let _sb=stepBar('رماية اليوم','كل رامي لوحده — سجّل نتيجته واضغط «حفظ والتالي».');
+  let h=_sb+'<div class="hero"><div class="lbl">رماية اليوم</div>'+
     '<div class="big num">'+pend.length+' <small>فاضل</small></div>'+
     '<div class="sub">تم اختبار <span class="num">'+done+'</span> من <span class="num">'+total+'</span> • بدأ <span class="num">'+esc(fmtWhen(S.run.when))+'</span></div>'+
     (S.run.setup?('<div class="hintline" style="margin-top:8px">'+esc(S.run.setup.kind)+' • '+esc(S.run.setup.pos)+' • '+esc(weaponName(S.run.setup.weapon))+' • '+esc(faceName(S.run.setup.face))+' • <span class="num">'+S.run.setup.planned+'</span> طلقة</div>'):'')+
     '</div>';
   if(pend.length)h+='<button class="btn block" onclick="go(\'shooter\',\''+pend[0]+'\')">▶ التالي: '+esc((S.shooters.find(s=>s.id===pend[0])||{}).name||'')+'</button>';
-  else h+='<div class="empty" style="margin-bottom:12px">تم اختبار الجميع ✓<br>تم اختبار جميع المتواجدين.</div>';
+  else h+='<div class="empty" style="margin-bottom:12px">تم اختبار الجميع ✓<br>كل المتواجدين خلصوا.</div>';
   h+='<div class="sec"><h2>المتواجدين</h2></div>';
   S.run.ids.forEach(id=>{
     const s=S.shooters.find(x=>x.id===id);if(!s)return;
@@ -1416,9 +1419,9 @@ function viewRun(){
   return h;
 }
 function endRun(){
-  if(!confirm('تنهي اختبار النهاردة وتشوف الخلاصة؟'))return;
+  if(!confirm('تنهي رماية اليوم وتشوف نهاية الاختبار؟'))return;
   S.lastSummary=buildSummary(S.run);
-  S.run=null;save();toast('اتنهى الاختبار');go('summary');
+  S.run=null;save();toast('خلصت رماية اليوم');go('summary');
 }
 /* خلاصة الاختبار: ترتيب + أحسن وأضعف + مين اتحسن */
 function buildSummary(run){
@@ -1432,8 +1435,13 @@ function buildSummary(run){
     const cur=ss.find(x=>x.id===d.sessionId)||ss[0];
     const prev=ss.filter(x=>x!==cur)[0]||null;
     const score=scOf(cur), pv=prev?scOf(prev):null;
-    rows.push({id:id,name:s.name||'بدون اسم',score:score,
+    rows.push({id:id,name:s.name||'بدون اسم',score:score,sid:(cur?cur.id:null),
       planned:(cur&&cur.planned)||0, hits:(cur&&cur.hits)||0,
+      out:(cur&&cur.shotsOut!=null)?cur.shotsOut:null,
+      weapon:(cur?cur.weapon:null), pos:(cur?cur.pos:null), face:(cur?cur.face:null),
+      prec:(cur&&cur.prec!=null)?cur.prec:null, cm:(cur&&cur.cmAvg!=null)?cur.cmAvg:null,
+      mistakes:(cur&&cur.mistakes)?cur.mistakes.slice():[], reasons:(cur&&cur.missReasons)?cur.missReasons.slice():[],
+      note:(cur&&cur.note)?cur.note:'', when:(cur?cur.when:null),
       prev:pv, delta:(score!=null&&pv!=null)?(score-pv):null});
   });
   rows.sort((a,b)=>{const A=(a.score==null?-1:a.score),B=(b.score==null?-1:b.score);return B-A;});
@@ -1846,7 +1854,7 @@ function viewSummary(){
   const rows=sm.rows;
   const best=rows[0], weak=rows[rows.length-1];
   const up=rows.filter(r=>r.delta!=null&&r.delta>0), down=rows.filter(r=>r.delta!=null&&r.delta<0);
-  let h=stepBar('الخلاصة','ترتيب الرماة في اختبار النهاردة: مين أحسن، ومين اتحسن.');
+  let h=stepBar('نهاية الاختبار','كل اللي كانوا في المجموعة ونتيجة كل واحد: مين أحسن، مين أضعف، وأكثر خطأ اتكرر.');
   h+='<div class="hero"><div class="lbl">خلاصة الاختبار</div><div class="big" style="font-size:var(--fs-h)">النتيجة النهائية</div>'+
     '<div class="sub"><span class="num">'+rows.length+'</span> رامي • <span class="num">'+esc(fmtWhen(sm.when))+'</span></div>'+
     (sm.setup?('<div class="hintline" style="margin-top:8px">'+esc(sm.setup.kind)+' • '+esc(sm.setup.pos)+' • '+esc(weaponName(sm.setup.weapon))+' • '+esc(faceName(sm.setup.face))+' • <span class="num">'+sm.setup.planned+'</span> طلقة</div>'):'')+
@@ -1865,15 +1873,31 @@ function viewSummary(){
     h+='<div class="item" onclick="go(\'shooter\',\''+r.id+'\')" style="display:flex;align-items:center;gap:12px">'+
       '<div style="width:30px;text-align:center;font-weight:900;color:var(--accent)">'+(medal||('<span class="num">'+(i+1)+'</span>'))+'</div>'+
       '<div style="min-width:0;flex:1"><div style="font-weight:800;font-size:15.5px">'+esc(r.name)+'</div>'+
-      '<div class="hintline"><span class="num">'+r.hits+'/'+r.planned+'</span> إصابة</div></div>'+
+      '<div class="hintline"><span class="num">'+r.hits+'/'+r.planned+'</span> إصابة'+(r.out!=null?(' • خارج <span class="num">'+r.out+'</span>'):'')+
+        (r.prec!=null?(' • دقة <span class="num">'+r.prec+'%</span>'):'')+(r.cm!=null?(' • <span class="num">'+r.cm+'</span> سم'):'')+
+        (r.weapon?(' • '+esc(weaponName(r.weapon))):'')+(r.pos?(' • '+esc(r.pos)):'')+(r.face?(' • '+esc(faceName(r.face))):'')+
+        ((r.mistakes&&r.mistakes.length)?(' • '+r.mistakes.map(esc).join(' • ')):'')+
+        (r.note?(' • 🗒 '+esc(r.note)):'')+'</div></div>'+
       '<div style="text-align:center;flex:0 0 auto;min-width:54px"><div class="num" style="font-size:22px;font-weight:800;color:var(--accent);line-height:1">'+(r.score!=null?r.score:'—')+'</div></div>'+
       '<div style="flex:0 0 auto;min-width:74px;text-align:center">'+dlt+'</div>'+
       '</div>';
   });
+  const _rs=[], _tg={};
+  rows.forEach(function(r){ (r.reasons||[]).forEach(function(v){if(v)_rs.push(v);}); (r.mistakes||[]).forEach(function(m){if(m)_tg[m]=(_tg[m]||0)+1;}); });
+  const _top=topMiss(_rs);
+  const _tagList=Object.keys(_tg).map(function(k){return {tag:k,n:_tg[k]};}).sort(function(a,b){return b.n-a.n;}).slice(0,4);
+  if(_top||_tagList.length){
+    h+='<div class="item" style="margin-top:12px"><div class="hintline">أكثر خطأ اتكرر في المجموعة</div>'+
+       '<div style="font-weight:800;font-size:17px;margin-top:4px">'+(_top?(esc(_top.tag)+' (<span class="num">'+_top.n+'</span> مرة)'):(esc(_tagList[0].tag)+' (<span class="num">'+_tagList[0].n+'</span>)'))+'</div>'+
+       (_tagList.length?'<div class="hintline" style="margin-top:6px">نقاط الضعف: '+_tagList.map(function(t){return esc(t.tag)+' ('+t.n+')';}).join(' • ')+'</div>':'')+
+       '</div>';
+  }
   if(up.length)h+='<div class="item" style="margin-top:12px"><div class="hintline">اتحسنوا عن آخر رماية</div><div style="font-weight:800;margin-top:4px">'+up.map(r=>esc(r.name)+' <span class="num">(+'+r.delta+')</span>').join(' • ')+'</div></div>';
   if(down.length)h+='<div class="item" style="margin-top:8px"><div class="hintline">نزلوا عن آخر رماية</div><div style="font-weight:800;margin-top:4px">'+down.map(r=>esc(r.name)+' <span class="num">('+r.delta+')</span>').join(' • ')+'</div></div>';
-  h+='<button class="btn block" style="margin-top:14px" onclick="startRunSetup()">اختبار جديد</button>';
-  h+='<div class="row" style="margin-top:8px"><button class="btn alt" onclick="go(\'home\')">رجوع للرماة</button></div>';
+  h+='<button class="btn block no-print" style="margin-top:14px" onclick="window.print()">🖨 طباعة أو حفظ PDF</button>';
+  h+='<button class="btn alt block no-print" style="margin-top:8px" onclick="startRunSetup()">رماية جديدة</button>';
+  h+='<div class="row no-print" style="margin-top:8px"><button class="btn alt" onclick="go(\'home\')">رجوع للرماة</button></div>';
+  h+='<div class="no-print" style="height:calc(92px + env(safe-area-inset-bottom))"></div>';
   return h;
 }
 
