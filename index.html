@@ -586,7 +586,7 @@ function render(){
     const tabOf=(CUR==='run'||CUR==='runSetup'||CUR==='session'||CUR==='summary')?'run':CUR;
     $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.nav===tabOf));
     hydratePhotos();
-    if(CUR==='session'&&sess)attachTarget();
+    if(CUR==='session'&&sess){attachTarget();setTimeout(fitBoard,0);}
   }catch(e){
     $('#view').innerHTML='<div class="warn"><b>حصل خطأ في العرض</b><br>البيانات محفوظة. من زر «نسخة» تقدر تسترجع.</div>';
   }
@@ -991,6 +991,18 @@ function targetSVG(){
   const inner = isRectFace(sess.face) ? rectFaceSVG(sess.face) : circlesSVG();
   return '<svg id="tgt" viewBox="-1.25 -1.25 2.5 2.5" style="width:100%;height:auto;display:block;touch-action:none">'+
     '<rect x="-1.25" y="-1.25" width="2.5" height="2.5" fill="#0a0d0e"/>'+inner+'<g id="shots"></g></svg>';
+}
+/* يصغّر اللوحة لو الشكل طويل بحيث الشاشة كلها تبان من غير سكرول */
+function fitBoard(){
+  const w=document.querySelector('.targetWrap'); if(!w)return;
+  let guard=0;
+  while(document.documentElement.scrollHeight>innerHeight+1 && guard<6){
+    const cur=Math.round(w.getBoundingClientRect().width);
+    const over=document.documentElement.scrollHeight-innerHeight;
+    if(cur<=170)break;
+    w.style.maxWidth=Math.max(170,cur-over-4)+'px';
+    guard++;
+  }
 }
 function attachTarget(){
   const svg=$('#tgt');if(!svg)return;
