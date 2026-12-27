@@ -219,13 +219,15 @@ function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clea
 /* ============ التخزين ============ */
 const KEY='shooting_data_v1';
 const SNAPS=['shooting_snap_a','shooting_snap_b','shooting_snap_c'];
-function blankState(){return{v:1,created:Date.now(),updatedAt:Date.now(),settings:{title:'تقييم الرماية'},shooters:[]};}
+function blankState(){return{v:1,created:Date.now(),updatedAt:Date.now(),settings:{title:'تقييم الرماية'},shooters:[],run:null};}
 function migrate(d){
   const b=blankState();
   if(!d||typeof d!=='object')return b;
   d.settings=Object.assign(b.settings,d.settings||{});
   d.shooters=Array.isArray(d.shooters)?d.shooters:[];
   d.shooters.forEach(s=>{s.sessions=Array.isArray(s.sessions)?s.sessions:[];});
+  if(!d.run||typeof d.run!=='object')d.run=null;
+  else { d.run.ids=Array.isArray(d.run.ids)?d.run.ids:[]; d.run.done=d.run.done&&typeof d.run.done==='object'?d.run.done:{}; }
   d.v=1;return d;
 }
 function snapList(){return SNAPS.map(k=>{try{const o=JSON.parse(localStorage.getItem(k)||'null');return o&&o.data?{key:k,ts:o.ts,data:o.data}:null;}catch(e){return null;}});}
@@ -306,6 +308,8 @@ function render(){
   try{
     let h='';
     if(CUR==='shooter')h=viewShooter(ARG);
+    else if(CUR==='run')h=viewRun();
+    else if(CUR==='runSetup')h=viewRunSetup();
     else if(CUR==='session'&&sess)h=viewSession();
     else if(CUR==='backup')h=viewBackup();
     else h=viewHome();
@@ -325,7 +329,13 @@ function viewHome(){
   let h='<div class="hero"><div class="lbl">الرماة المسجلين</div>'+
     '<div class="big num">'+n+' <small>رامي</small></div>'+
     '<div class="sub"><span class="num">'+totalSess+'</span> جلسة مسجلة • '+esc(WEAPONS.map(w=>w.name).join(' • '))+'</div></div>';
-  h+='<button class="btn block" onclick="openShooter()">＋ رامي جديد</button>';
+  if(S.run){
+    const pend=runPending();
+    h+='<button class="btn block" onclick="go(\'run\')">▶ كمّل اختبار النهاردة — فاضل <span class="num">'+pend.length+'</span></button>';
+  }else{
+    h+='<button class="btn block" onclick="startRunSetup()">▶ ابدأ اختبار النهاردة</button>';
+  }
+  h+='<div class="row" style="margin-top:8px"><button class="btn alt" onclick="openShooter()">＋ رامي جديد</button></div>';
   h+='<div class="sec"><h2>الرماة</h2></div>';
   if(!n){h+='<div class="empty">مفيش رماة لسه.<br>اضغط «رامي جديد» وضيف الاسم والصورة ونوع السلاح.</div>';return h;}
   h+='<div class="grid">';
@@ -365,7 +375,15 @@ function viewShooter(id){
        tile('آخر نتيجة',(last===null?'—':last),'acc')+
        tile('أفضل نتيجة',(best||'—'),'acc')+
      '</div></div></div>';
+  const inRun=!!(S.run&&S.run.ids.indexOf(s.id)>=0);
+  const runRec=inRun?S.run.done[s.id]:null;
+  if(inRun){
+    h+='<div class="item" style="display:flex;align-items:center;justify-content:space-between;margin-top:12px">'+
+       '<div class="hintline">اختبار النهاردة</div>'+
+       '<div>'+(runRec?'<span class="pill g">✓ اتاختبر — '+runRec.score+'</span>':'<span class="pill">⏳ لسه</span>')+'</div></div>';
+  }
   h+='<button class="btn block" style="margin-top:12px" onclick="openSession(\''+s.id+'\')">🎯 جلسة رماية جديدة</button>';
+  if(inRun)h+='<div class="row" style="margin-top:8px"><button class="btn alt" onclick="go(\'run\')">← قائمة المتواجدين</button></div>';
   h+='<div class="row" style="margin-top:8px"><button class="btn alt" onclick="openShooter(\''+s.id+'\')">✏️ تعديل البيانات والصورة</button></div>';
   h+='<div class="sec"><h2>الجلسات</h2></div>';
   if(!sess.length)h+='<div class="empty">مفيش جلسات لسه.<br>اضغط «جلسة رماية جديدة» وسجّل الطلقات على اللوحة.</div>';
@@ -439,7 +457,8 @@ function pctOf(v){ return Math.round(v*100); }
 function viewSession(){
   const s=S.shooters.find(x=>x.id===sess.shooterId);
   const hits=hitsCount();
-  let h='<div class="sessTop"><div class="who">'+esc((s&&s.name)||'')+'</div><span class="pill">جلسة جديدة</span></div>';
+  let h='<div class="sessTop"><div class="who">'+esc((s&&s.name)||'')+'</div>'+
+    (S.run?'<button class="btn alt sm" style="flex:0 0 auto;min-height:38px;padding:6px 10px" onclick="cancelSession()">قائمة المتواجدين</button>':'<span class="pill">جلسة جديدة</span>')+'</div>';
   h+='<div class="metaRow">'+
      '<button class="mchip" onclick="editSessionMeta()">'+esc(sess.kind)+'</button>'+
      '<button class="mchip" onclick="editSessionMeta()">'+esc(weaponName(sess.weapon))+'</button>'+
@@ -612,15 +631,96 @@ function finishSession(){
              group:g,shots:sess.shots.slice(),
              created:(sess.when?new Date(sess.when).toISOString():new Date().toISOString())};
   s.sessions=s.sessions||[];s.sessions.push(rec);
+  const inRun=!!(S.run&&S.run.ids.indexOf(sess.shooterId)>=0);
+  if(inRun){S.run.done[sess.shooterId]={sessionId:rec.id,score:rec.score,at:new Date().toISOString()};}
   save();
   const sid=sess.shooterId;sess=null;selShot=-1;
   toast('اتحفظت — النتيجة '+rec.score);
+  if(inRun){ go('run'); return; }
   go('shooter',sid);
 }
 function delSession(shooterId,sid){
   if(!confirm('تحذف الجلسة؟'))return;
   const s=S.shooters.find(x=>x.id===shooterId);if(!s)return;
   s.sessions=(s.sessions||[]).filter(x=>x.id!==sid);save();toast('اتحذفت');go('shooter',shooterId);
+}
+
+/* ============ اختبار النهاردة (الرماة المتواجدين) ============ */
+function runPending(){
+  if(!S.run)return [];
+  return S.run.ids.filter(id=>!S.run.done[id]&&S.shooters.some(s=>s.id===id));
+}
+function runDoneCount(){ if(!S.run)return 0; return S.run.ids.filter(id=>S.run.done[id]).length; }
+let pickSel=null;
+function startRunSetup(){ pickSel=(S.run?S.run.ids.slice():[]); go('runSetup'); }
+function toggleRunPick(id){
+  if(!pickSel)pickSel=[];
+  const i=pickSel.indexOf(id);
+  if(i>=0)pickSel.splice(i,1);else pickSel.push(id);
+  render();
+}
+function viewRunSetup(){
+  const picks=pickSel||[];
+  let h='<div class="hero"><div class="lbl">اختبار جديد</div><div class="big" style="font-size:var(--fs-h)">مين المتواجد النهاردة؟</div>'+
+    '<div class="sub">اختار الرماة الموجودين، وبعد كده تختبرهم واحد ورا التاني</div></div>';
+  h+='<div class="sec"><h2>الرماة</h2><span class="cnt"><span class="num">'+picks.length+'</span> مختار</span></div>';
+  if(!S.shooters.length)h+='<div class="empty">مفيش رماة مسجلين.<br>ضيف رامي الأول.</div>';
+  S.shooters.forEach(s=>{
+    const on=picks.indexOf(s.id)>=0;
+    h+='<div class="item" onclick="toggleRunPick(\''+s.id+'\')" style="display:flex;align-items:center;gap:12px;'+(on?'border-color:var(--accent)':'')+'">'+
+      '<div style="width:26px;height:26px;border-radius:8px;border:2px solid '+(on?'var(--accent)':'var(--line)')+';background:'+(on?'var(--accent)':'transparent')+';display:flex;align-items:center;justify-content:center;color:var(--on-accent);font-weight:900">'+(on?'✓':'')+'</div>'+
+      '<div style="min-width:0"><div style="font-weight:800;font-size:15.5px">'+esc(s.name||'بدون اسم')+'</div>'+
+      '<div class="hintline">'+esc(weaponName(s.weapon))+'</div></div></div>';
+  });
+  h+='<div class="row" style="margin-top:8px"><button class="btn alt" onclick="openShooter()">＋ رامي جديد</button></div>';
+  h+='<button class="btn block" style="margin-top:12px" onclick="beginRun()">ابدأ الاختبار'+(picks.length?(' ('+picks.length+')'):'')+'</button>';
+  h+='<div class="row" style="margin-top:8px"><button class="btn alt" onclick="pickSel=null;go(S.run?\'run\':\'home\')">إلغاء</button></div>';
+  return h;
+}
+function beginRun(){
+  const picks=(pickSel||[]).filter(id=>S.shooters.some(s=>s.id===id));
+  if(!picks.length){toast('اختار رامي واحد على الأقل');return;}
+  if(S.run){
+    S.run.ids=picks;
+    const nd={};picks.forEach(id=>{if(S.run.done[id])nd[id]=S.run.done[id];});
+    S.run.done=nd;save();pickSel=null;
+    const nx=runPending()[0];
+    if(nx)openSession(nx);else go('run');
+    return;
+  }
+  S.run={id:uid(),when:nowLocal(),ids:picks,done:{}};
+  save();pickSel=null;
+  const first=runPending()[0];
+  if(first)openSession(first);else go('run');
+}
+function viewRun(){
+  if(!S.run){return '<div class="empty">مفيش اختبار شغال</div><div class="row" style="margin-top:10px"><button class="btn" onclick="startRunSetup()">ابدأ اختبار</button></div>';}
+  const total=S.run.ids.length,done=runDoneCount(),pend=runPending();
+  let h='<div class="hero"><div class="lbl">اختبار النهاردة</div>'+
+    '<div class="big num">'+pend.length+' <small>فاضل</small></div>'+
+    '<div class="sub">اتاختبر <span class="num">'+done+'</span> من <span class="num">'+total+'</span> • بدأ <span class="num">'+esc(fmtWhen(S.run.when))+'</span></div></div>';
+  if(pend.length)h+='<button class="btn block" onclick="go(\'shooter\',\''+pend[0]+'\')">▶ التالي: '+esc((S.shooters.find(s=>s.id===pend[0])||{}).name||'')+'</button>';
+  else h+='<div class="empty" style="margin-bottom:12px">خلصت الكل ✓<br>كل المتواجدين اتاختبروا.</div>';
+  h+='<div class="sec"><h2>المتواجدين</h2></div>';
+  S.run.ids.forEach(id=>{
+    const s=S.shooters.find(x=>x.id===id);if(!s)return;
+    const d=S.run.done[id];
+    h+='<div class="item" onclick="go(\'shooter\',\''+id+'\')" style="display:flex;align-items:center;justify-content:space-between;gap:12px">'+
+      '<div style="min-width:0"><div style="font-weight:800;font-size:15.5px">'+esc(s.name||'بدون اسم')+'</div>'+
+      '<div class="hintline">'+esc(weaponName(s.weapon))+'</div></div>'+
+      '<div style="flex:0 0 auto;text-align:center">'+
+        (d?'<div class="num" style="font-size:22px;font-weight:800;color:var(--accent);line-height:1">'+d.score+'</div><div class="hintline">✓ اتاختبر</div>'
+          :'<div class="pill">⏳ لسه</div>')+
+      '</div></div>';
+  });
+  h+='<div class="divider"></div>';
+  h+='<div class="row"><button class="btn alt" onclick="startRunSetup()">تعديل المتواجدين</button><button class="btn red" onclick="endRun()">إنهاء الاختبار</button></div>';
+  h+='<div class="row" style="margin-top:8px"><button class="btn alt" onclick="go(\'home\')">رجوع</button></div>';
+  return h;
+}
+function endRun(){
+  if(!confirm('تنهي اختبار النهاردة؟'))return;
+  S.run=null;save();toast('اتنهى الاختبار');go('home');
 }
 
 /* ============ إضافة / تعديل رامي ============ */
