@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>تقييم الرماية</title>
+<meta name="theme-color" content="#0f1412">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#0e1412;--card:#17211d;--card2:#1f2c27;--line:#2b3a34;--txt:#eaf2ee;--mut:#9db0a8;--green:#3aa86b;--red:#e0594c;--amber:#dfa53c;--blue:#4a93d6}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--txt);font-size:17px;line-height:1.5;padding:56px 0 92px}
+header{position:fixed;top:0;left:0;right:0;height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:#0e1412f2;backdrop-filter:blur(8px);border-bottom:1px solid var(--line);z-index:20}
+header h1{font-size:18px;margin:0;font-weight:800}
+header .hb{background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:12px;padding:8px 12px;font-size:15px;font-family:inherit}
+main{padding:12px 12px 8px}
+.hero{background:linear-gradient(160deg,#1c3a2a,#16241d);border:1px solid #2f5240;border-radius:20px;padding:18px;margin-bottom:12px}
+.hero .lbl{color:#a9c7b6;font-size:15px}
+.hero .big{font-size:38px;font-weight:800;margin:2px 0 0}
+.hero .big small{font-size:17px;font-weight:600;color:#a9c7b6}
+.hero .sub{color:#93ad9f;font-size:13px;margin-top:4px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center}
+.pcard .ph{width:100%;aspect-ratio:1/1;border-radius:14px;background:var(--card2);border:1px solid var(--line);object-fit:cover;display:block}
+.pcard .ini{width:100%;aspect-ratio:1/1;border-radius:14px;background:linear-gradient(150deg,#22402f,#1a2a22);border:1px solid #2f5240;display:flex;align-items:center;justify-content:center;font-size:38px;font-weight:800;color:#8fe0b0}
+.pcard .nm{font-weight:800;font-size:16px;line-height:1.3;word-break:break-word}
+.pill{font-size:12px;padding:3px 9px;border-radius:99px;background:var(--card2);border:1px solid var(--line);color:var(--mut);display:inline-block}
+.pill.g{color:#8fe0b0;border-color:#2f5240;background:#16281e}
+.pill.a{color:#f2cd8a;border-color:#5b4520;background:#2a2417}
+.btn{background:var(--green);color:#04150c;border:0;border-radius:14px;padding:14px 16px;font-size:17px;font-weight:800;min-height:54px;display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;font-family:inherit}
+.btn.alt{background:var(--card2);color:var(--txt);border:1px solid var(--line)}
+.btn.red{background:#3a1f1c;color:#ffb4ab;border:1px solid #6b342d}
+.btn.sm{min-height:44px;padding:10px 12px;font-size:15px;width:auto;border-radius:12px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.sec{margin:18px 0 8px;display:flex;align-items:center;justify-content:space-between}
+.sec h2{font-size:16px;margin:0;font-weight:800}
+.item{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px}
+.empty{color:var(--mut);text-align:center;padding:26px 12px;font-size:15px}
+nav#tabs{position:fixed;bottom:0;left:0;right:0;height:74px;display:grid;grid-template-columns:repeat(3,1fr);background:#0e1412f5;border-top:1px solid var(--line);backdrop-filter:blur(8px);z-index:20;padding-bottom:env(safe-area-inset-bottom)}
+nav#tabs button{background:transparent;border:0;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12.5px;font-family:inherit}
+nav#tabs button .ic{font-size:22px;line-height:1}
+nav#tabs button.on{color:#7fe3a9}
+.sheet-wrap{position:fixed;inset:0;background:#000a;z-index:40;display:none;align-items:flex-end}
+.sheet-wrap.on{display:flex}
+.sheet{background:#121b17;width:100%;max-height:94vh;overflow:auto;border-radius:20px 20px 0 0;border-top:1px solid var(--line);padding:14px 14px 26px}
+.sheet h3{margin:2px 0 12px;font-size:19px}
+label{display:block;font-size:14px;color:var(--mut);margin:10px 0 5px}
+input,select{width:100%;background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:12px;padding:13px;font-size:17px;font-family:inherit;min-height:52px}
+input:focus,select:focus{outline:2px solid #2f6b4b;border-color:#2f6b4b}
+.photo-full{width:100%;max-height:44vh;object-fit:contain;border-radius:14px;display:block;background:#0b100e}
+.pbtns{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.pbtns .btn{width:auto;flex:1}
+.hintline{color:var(--mut);font-size:12.5px;margin-top:6px;line-height:1.4}
+.mini{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:14px;color:var(--mut);margin-top:10px}
+.toast{position:fixed;bottom:86px;left:50%;transform:translateX(-50%);background:#1f3d2b;color:#c9f3da;border:1px solid #35624a;padding:11px 18px;border-radius:99px;font-size:15px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.warn{background:#2a2417;border:1px solid #5b4520;color:#f2cd8a;border-radius:12px;padding:11px;font-size:14px;margin-top:10px}
+.busy{position:fixed;inset:0;background:#000c;z-index:70;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;color:#eaf2ee;font-size:17px}
+.busy .sp{width:40px;height:40px;border:4px solid #2b3a34;border-top-color:#3aa86b;border-radius:50%;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.kv{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #22302a;font-size:15px}
+.kv:last-child{border-bottom:0}
+</style>
+</head>
+<body>
+<header><h1 id="ttl">تقييم الرماية</h1><button class="hb" onclick="go('backup')">💾 نسخة</button></header>
+<main id="view"></main>
+<nav id="tabs">
+<button data-nav="home" onclick="go('home')"><span class="ic">🎯</span>الرماة</button>
+<button data-nav="add" onclick="openShooter()"><span class="ic">➕</span>رامي جديد</button>
+<button data-nav="backup" onclick="go('backup')"><span class="ic">💾</span>نسخة</button>
+</nav>
+<div class="sheet-wrap" id="sw" onclick="if(event.target===this)closeSheet()"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+/* ============================================================
+   أنواع الأسلحة — عدّل من هنا وبس (أي إضافة بتظهر في كل الشاشات)
+   ============================================================ */
+const WEAPONS = [
+  { id: 'p9',   name: 'طبنجة ٩ ملم' },
+  { id: 'sig',  name: 'بندقية سيج ساور' },
+  { id: 'mb5',  name: 'MB5' }
+  // عشان تضيف نوع تاني، ضيف سطر زي ده قبل القوس:
+  // ,{ id: 'x1', name: 'اسم السلاح' }
+];
+function weaponName(id){ const w=WEAPONS.find(function(x){return x.id===id;}); return w?w.name:(id||'—'); }
+
+/* ============================================================
+   هندسة اللوحة والدرجات — عدّل من هنا وبس
+   rings      = عدد الحلقات (١٠ يعني درجات من ١ لـ ١٠)
+   innerTen   = نصف قطر العشرة الداخلية X (نسبة من الحلقة الخارجية)
+   blackFrom  = الحلقة اللي منها للداخل بتترسم سودا (المنطقة السودا)
+   paper      = نصف قطر ورقة اللوحة بالنسبة للحلقة الخارجية (الهامش الأبيض)
+   ============================================================ */
+const TARGET = { rings: 10, innerTen: 0.06, blackFrom: 7, paper: 1.18 };
+
+/* أنواع التمرين — عدّل من هنا */
+const EXERCISES = ['واقف', 'مرتكز', 'من الحركة'];
+
+/* درجة الطلقة من مكانها على اللوحة: d = المسافة من المركز (١ = الحلقة الخارجية) */
+function scoreFor(x,y){
+  const d=Math.sqrt(x*x+y*y);
+  if(d>1) return {s:0,x:false};
+  const v=Math.ceil((1-d)*TARGET.rings);
+  return {s:Math.max(1,Math.min(TARGET.rings,v)), x:(d<=TARGET.innerTen)};
+}
+
+/* ============ أدوات ============ */
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
+const today=()=>new Date().toISOString().slice(0,10);
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-3);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dshort=d=>{if(!d)return '—';const p=String(d).split('-');return p.length===3?(p[2]+'/'+p[1]+'/'+p[0]):d;};
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2200);}
+
+/* ============ التخزين ============ */
+const KEY='shooting_data_v1';
+const SNAPS=['shooting_snap_a','shooting_snap_b','shooting_snap_c'];
+function blankState(){return{v:1,created:Date.now(),updatedAt:Date.now(),settings:{title:'تقييم الرماية'},shooters:[]};}
+function migrate(d){
+  const b=blankState();
+  if(!d||typeof d!=='object')return b;
+  d.settings=Object.assign(b.settings,d.settings||{});
+  d.shooters=Array.isArray(d.shooters)?d.shooters:[];
+  d.shooters.forEach(s=>{s.sessions=Array.isArray(s.sessions)?s.sessions:[];});
+  d.v=1;return d;
+}
+function snapList(){return SNAPS.map(k=>{try{const o=JSON.parse(localStorage.getItem(k)||'null');return o&&o.data?{key:k,ts:o.ts,data:o.data}:null;}catch(e){return null;}});}
+function load(){
+  try{const raw=localStorage.getItem(KEY);if(!raw)return blankState();return migrate(JSON.parse(raw));}
+  catch(e){for(const s of snapList()){if(s)return migrate(s.data);}return blankState();}
+}
+function rotateSnaps(){
+  try{let i=parseInt(localStorage.getItem('shooting_snap_i')||'0',10);if(!isFinite(i))i=0;
+    localStorage.setItem(SNAPS[i%SNAPS.length],JSON.stringify({ts:Date.now(),data:S}));
+    localStorage.setItem('shooting_snap_i',String((i+1)%SNAPS.length));}catch(e){}
+}
+function save(){
+  S.updatedAt=Date.now();
+  try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){toast('مش قادر أحفظ — المساحة على الموبايل ممتلئة');return false;}
+  rotateSnaps();return true;
+}
+let S=load();
+
+/* ============ الصور ============ */
+const PKEY=id=>'shphoto_'+id;
+function getPhoto(id){try{return localStorage.getItem(PKEY(id))||null;}catch(e){return null;}}
+function setPhoto(id,url){try{localStorage.setItem(PKEY(id),url);return true;}catch(e){return false;}}
+function delPhoto(id){try{localStorage.removeItem(PKEY(id));}catch(e){}}
+function photoMeta(id){const d=getPhoto(id);return d?{ts:Date.now(),bytes:Math.round(d.length*0.75)}:null;}
+function compressImage(file,max,q,cb){
+  const MAX=max||900,Q=q||0.6;
+  const url=URL.createObjectURL(file);
+  const img=new Image();
+  img.onload=()=>{
+    try{
+      let w=img.naturalWidth||img.width,h=img.naturalHeight||img.height;
+      const s=Math.min(1,MAX/Math.max(w,h));w=Math.max(1,Math.round(w*s));h=Math.max(1,Math.round(h*s));
+      const c=document.createElement('canvas');c.width=w;c.height=h;
+      const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);ctx.drawImage(img,0,0,w,h);
+      const out=c.toDataURL('image/jpeg',Q);
+      URL.revokeObjectURL(url);cb(out,w,h);
+    }catch(e){URL.revokeObjectURL(url);cb(null);}
+  };
+  img.onerror=()=>{URL.revokeObjectURL(url);cb(null);};
+  img.src=url;
+}
+function pickPhoto(shooterId,src){
+  const inp=document.createElement('input');
+  inp.type='file';inp.accept='image/*';
+  if(src==='cam')inp.setAttribute('capture','environment');
+  inp.style.cssText='position:fixed;left:-9999px;top:0;opacity:0';
+  document.body.appendChild(inp);
+  inp.addEventListener('change',()=>{
+    const f=inp.files&&inp.files[0];
+    setTimeout(()=>{try{inp.remove();}catch(e){}},1000);
+    if(!f)return;
+    toast('جاري تجهيز الصورة…');
+    compressImage(f,900,0.62,(url)=>{
+      if(!url){toast('الصورة مش مقروءة — جرب تاني');return;}
+      if(!setPhoto(shooterId,url)){toast('مساحة الموبايل مليانة');return;}
+      const sh=S.shooters.find(x=>x.id===shooterId);
+      if(sh)sh.photo=photoMeta(shooterId);
+      if(draft&&draft.id===shooterId)draft.photo=photoMeta(shooterId);
+      save();
+      if($('#photoBox'))drawPhotoBox();
+      render();
+      toast('الصورة اتحفظت');
+    });
+  });
+  inp.click();
+}
+function hydratePhotos(){
+  const imgs=$$('img[data-photo]');if(!imgs.length)return;
+  const run=()=>{imgs.forEach(img=>{if(img.dataset.done)return;img.dataset.done='1';const d=getPhoto(img.dataset.photo);if(d)img.src=d;else img.remove();});};
+  if(window.requestIdleCallback)requestIdleCallback(run,{timeout:900});else setTimeout(run,80);
+}
+
+/* ============ التنقل ============ */
+let CUR='home',ARG=null;
+function go(v,a){CUR=v;ARG=a;window.scrollTo(0,0);render();}
+function render(){
+  try{
+    let h='';
+    if(CUR==='shooter')h=viewShooter(ARG);
+    else if(CUR==='session'&&sess)h=viewSession();
+    else if(CUR==='backup')h=viewBackup();
+    else h=viewHome();
+    $('#view').innerHTML=h;
+    $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.nav===CUR));
+    hydratePhotos();
+    if(CUR==='session'&&sess)attachTarget();
+  }catch(e){
+    $('#view').innerHTML='<div class="warn"><b>حصل خطأ في العرض</b><br>البيانات محفوظة. من زر «نسخة» تقدر تسترجع.</div>';
+  }
+}
+/* ============ شاشة الرماة ============ */
+function viewHome(){
+  const n=S.shooters.length;
+  let h='<div class="hero"><div class="lbl">عدد الرماة</div><div class="big">'+n+' <small>رامي</small></div>'+
+    '<div class="sub">'+esc(WEAPONS.map(w=>w.name).join(' • '))+'</div></div>';
+  h+='<button class="btn" onclick="openShooter()">＋ رامي جديد</button>';
+  h+='<div class="sec"><h2>الرماة</h2></div>';
+  if(!n){h+='<div class="empty">مفيش رماة لسه.<br>اضغط «رامي جديد» وضيف الاسم والصورة ونوع السلاح.</div>';return h;}
+  h+='<div class="grid">';
+  S.shooters.forEach(s=>{
+    const ini=(s.name||'؟').trim().charAt(0);
+    h+='<div class="pcard" onclick="go(\'shooter\',\''+s.id+'\')">'+
+      (s.photo?'<img class="ph" data-photo="'+s.id+'" alt="">':'<div class="ini">'+esc(ini)+'</div>')+
+      '<div class="nm">'+esc(s.name||'بدون اسم')+'</div>'+
+      '<span class="pill g">'+esc(weaponName(s.weapon))+'</span>'+
+      '<span class="pill">'+((s.sessions||[]).length)+' جلسة</span>'+
+      '</div>';
+  });
+  h+='</div>';
+  h+='<div class="mini">كل البيانات على الموبايل ده — البرنامج شغال أوفلاين. اعمل نسخة احتياطية من زر «نسخة» فوق.</div>';
+  return h;
+}
+
+/* ============ صفحة الرامي ============ */
+function viewShooter(id){
+  const s=S.shooters.find(x=>x.id===id);
+  if(!s){return '<div class="empty">الرامي مش موجود</div><div class="row" style="margin-top:10px"><button class="btn" onclick="go(\'home\')">رجوع للرماة</button></div>';}
+  const sess=(s.sessions||[]).slice().sort((a,b)=>String(b.created||'').localeCompare(String(a.created||'')));
+  const best=sess.reduce((m,x)=>Math.max(m,x.total||0),0);
+  const last=sess.length?sess[0].total:null;
+  let h='<div class="hero" style="padding:14px">';
+  h+=(s.photo?'<img class="photo-full" data-photo="'+s.id+'" alt="صورة الرامي" style="max-height:34vh;margin-bottom:10px">':'<div class="empty" style="padding:16px">مفيش صورة للرامي</div>');
+  h+='<div class="lbl">الرامي</div><div class="big" style="font-size:28px">'+esc(s.name||'بدون اسم')+'</div>'+
+     '<div class="sub">'+esc(weaponName(s.weapon))+' • '+sess.length+' جلسة'+(last!==null?(' • آخر نتيجة '+last):'')+(best?(' • أفضل '+best):'')+'</div></div>';
+  h+='<div class="row"><button class="btn" onclick="openSession(\''+s.id+'\')">🎯 جلسة رماية جديدة</button></div>';
+  h+='<div class="row" style="margin-top:8px"><button class="btn alt" onclick="openShooter(\''+s.id+'\')">✏️ تعديل البيانات والصورة</button></div>';
+  h+='<div class="sec"><h2>الجلسات ('+sess.length+')</h2></div>';
+  if(!sess.length)h+='<div class="empty">مفيش جلسات لسه.<br>اضغط «جلسة رماية جديدة» وسجّل الطلقات على اللوحة.</div>';
+  sess.forEach(x=>{
+    h+='<div class="item"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px">'+
+      '<div><div style="font-weight:800">'+esc(x.type||'—')+'</div>'+
+      '<div class="hintline">'+dshort((x.created||'').slice(0,10))+' • '+((x.hits!=null?x.hits:(x.shots||[]).length))+' إصابة من '+(x.planned||'—')+' ('+hitPct((x.hits!=null?x.hits:(x.shots||[]).length),(x.planned||0))+'%)</div></div>'+
+      '<div style="text-align:left"><div style="font-size:24px;font-weight:800;color:#7fe3a9">'+(x.total||0)+'</div>'+
+      '<div class="hintline">من '+((x.planned||0)*10)+'</div></div></div>'+
+      '<div class="row" style="margin-top:8px"><button class="btn red sm" onclick="delSession(\''+s.id+'\',\''+x.id+'\')">حذف الجلسة</button></div></div>';
+  });
+  h+='<div class="row" style="margin-top:12px"><button class="btn red" onclick="delShooter(\''+s.id+'\')">🗑 حذف الرامي</button></div>';
+  h+='<div class="row" style="margin-top:8px"><button class="btn alt" onclick="go(\'home\')">رجوع</button></div>';
+  return h;
+}
+
+/* ============ جلسة الرماية — اللوحة والدرجات ============ */
+let sess=null, selShot=-1;
+function openSession(shooterId){
+  sess={id:uid(),shooterId:shooterId,type:EXERCISES[0],planned:10,hits:null,shots:[],created:new Date().toISOString()};
+  selShot=-1;go('session');
+}
+function viewSession(){
+  const s=S.shooters.find(x=>x.id===sess.shooterId);
+  let h='<div class="item" style="padding:10px 12px">'+
+    '<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-weight:800">'+esc((s&&s.name)||'')+'</div>'+
+    '<div class="pill g">'+esc(sess.type)+'</div></div>'+
+    '<div class="hintline">دوس على اللوحة تحط الطلقة في مكانها — واسحبها تظبطها</div></div>';
+  h+='<div class="row" style="margin-bottom:8px">'+EXERCISES.map(t=>'<button class="btn '+(sess.type===t?'':'alt')+' sm" style="flex:1" onclick="setType(\''+t+'\')">'+t+'</button>').join('')+'</div>';
+  h+='<div class="row" style="margin-bottom:10px">'+
+     '<div style="background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 10px;text-align:center"><div class="hintline">الناتج</div><div style="font-size:24px;font-weight:800;color:#7fe3a9" id="liveScore">0</div></div>'+
+     '<div style="background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 10px;text-align:center"><div class="hintline">الإصابات</div><div style="font-size:24px;font-weight:800;color:#f2cd8a" id="liveHits">0</div><div class="hintline" id="livePct">0%</div></div>'+
+     '<div style="background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 10px;text-align:center"><div class="hintline">المطلقة</div><div style="font-size:24px;font-weight:800" id="liveCount">'+sess.planned+'</div></div>'+
+     '</div>';
+  h+='<div style="position:relative;width:100%;max-width:96vw;margin:0 auto">'+targetSVG()+'</div>';
+  h+='<div id="shotChips" style="display:flex;gap:6px;overflow-x:auto;padding:8px 0 4px"></div>';
+  h+='<div class="row" style="margin-top:8px"><button class="btn alt" onclick="delSelected()">🗑 حذف الطلقة</button>'+
+     '<button class="btn alt" onclick="setPlanned()">🔢 المطلقة</button>'+
+     '<button class="btn alt" onclick="editHits()">🎯 الإصابات</button></div>';
+  h+='<div class="row" style="margin-top:8px"><button class="btn" onclick="finishSession()">✔ إنهاء وحفظ الجلسة</button></div>';
+  h+='<div class="row" style="margin-top:8px"><button class="btn alt" onclick="cancelSession()">إلغاء</button></div>';
+  return h;
+}
+function targetSVG(){
+  const R=TARGET.rings;let c='';
+  c+='<circle cx="0" cy="0" r="'+TARGET.paper+'" fill="#f7f5ee" stroke="#333" stroke-width="0.006"/>';
+  for(let k=R;k>=1;k--){
+    const r=k/R;
+    const black=k<=TARGET.blackFrom;
+    c+='<circle cx="0" cy="0" r="'+r.toFixed(4)+'" fill="'+(black?'#141414':'#f7f5ee')+'" stroke="'+(black?'#f7f5ee':'#333')+'" stroke-width="0.004"/>';
+  }
+  c+='<circle cx="0" cy="0" r="'+TARGET.innerTen+'" fill="none" stroke="#e6c56a" stroke-width="0.005" stroke-dasharray="0.02 0.015"/>';
+  c+='<g id="shots"></g>';
+  return '<svg id="tgt" viewBox="-1.25 -1.25 2.5 2.5" style="width:100%;height:auto;display:block;touch-action:none">'+
+    '<rect x="-1.25" y="-1.25" width="2.5" height="2.5" fill="#0b100e"/>'+c+'</svg>';
+}
+function attachTarget(){
+  const svg=$('#tgt');if(!svg)return;
+  let dragIdx=-1;
+  const pt=e=>{const r=svg.getBoundingClientRect();const x=((e.clientX-r.left)/r.width)*2.5-1.25;const y=((e.clientY-r.top)/r.height)*2.5-1.25;return{x:x,y:y};};
+  const nearest=p=>{let bi=-1,bd=0.09;for(let i=0;i<sess.shots.length;i++){const d=Math.hypot(sess.shots[i].x-p.x,sess.shots[i].y-p.y);if(d<bd){bd=d;bi=i;}}return bi;};
+  svg.addEventListener('pointerdown',e=>{
+    e.preventDefault();
+    const p=pt(e);
+    let i=nearest(p);
+    if(i<0){
+      if(sess.shots.length>=sess.planned){toast('وصلت لعدد الطلقات — زوّد العدد أو احذف طلقة');return;}
+      const sc=scoreFor(p.x,p.y);
+      sess.shots.push({x:p.x,y:p.y,s:sc.s,xi:sc.x});
+      i=sess.shots.length-1;
+    }
+    selShot=i;dragIdx=i;drawShots();
+    try{svg.setPointerCapture(e.pointerId);}catch(err){}
+  });
+  svg.addEventListener('pointermove',e=>{
+    if(dragIdx<0)return;
+    e.preventDefault();
+    const p=pt(e);const sc=scoreFor(p.x,p.y);
+    const sh=sess.shots[dragIdx];if(!sh)return;
+    sh.x=p.x;sh.y=p.y;sh.s=sc.s;sh.xi=sc.x;
+    drawShots();
+  });
+  const end=e=>{if(dragIdx>=0){dragIdx=-1;drawShots();}};
+  svg.addEventListener('pointerup',end);
+  svg.addEventListener('pointercancel',end);
+  drawShots();
+}
+function drawShots(){
+  const g=$('#shots');if(!g)return;
+  let h='';
+  sess.shots.forEach((sh,i)=>{
+    const on=i===selShot;
+    h+='<circle cx="'+sh.x.toFixed(4)+'" cy="'+sh.y.toFixed(4)+'" r="'+(on?0.055:0.042)+'" fill="#e0a13c" stroke="'+(on?'#fff':'#3a2a12')+'" stroke-width="'+(on?0.012:0.006)+'" opacity="0.95"/>';
+    h+='<text x="'+(sh.x+0.07).toFixed(4)+'" y="'+(sh.y-0.07).toFixed(4)+'" font-size="0.13" fill="#ffd98a" font-family="sans-serif">'+sh.s+'</text>';
+  });
+  g.innerHTML=h;
+  const tot=sess.shots.reduce((a,x)=>a+(x.s||0),0);
+  if($('#liveScore'))$('#liveScore').textContent=tot;
+  if($('#liveCount'))$('#liveCount').textContent=sess.planned;
+  const hits=effectiveHits();
+  if($('#liveHits'))$('#liveHits').textContent=hits+(sess.hits==null?'':' *');
+  if($('#livePct'))$('#livePct').textContent=hitPct(hits,sess.planned)+'%';
+  const chips=$('#shotChips');
+  if(chips){
+    chips.innerHTML=sess.shots.map((x,i)=>'<span class="pill '+(i===selShot?'g':'')+'" style="cursor:pointer;flex:0 0 auto" onclick="selShot='+i+';drawShots()">'+(i+1)+': '+(x.s===0?'خارج':(x.xi?'X':x.s))+'</span>').join('')||'<span class="hintline">لسه مفيش طلقات</span>';
+  }
+}
+function effectiveHits(){ return sess.hits!=null?sess.hits:sess.shots.filter(x=>(x.s||0)>=1).length; }
+function hitPct(h,p){ return p>0?Math.round(h/p*100):0; }
+function editHits(){
+  const auto=sess.shots.filter(x=>(x.s||0)>=1).length;
+  let h='<h3>عدد الإصابات</h3>';
+  h+='<div class="hintline">المطلق في الجلسة: <b>'+sess.planned+'</b> • الطلقات اللي حطيتها على اللوحة: <b>'+sess.shots.length+'</b> (منها إصابات: '+auto+')</div>';
+  h+='<label>الإصابات اللي حصلت فعلاً</label><input id="hits_num" type="number" inputmode="numeric" value="'+(sess.hits!=null?sess.hits:auto)+'" placeholder="0">';
+  h+='<div class="row" style="margin-top:12px"><button class="btn" onclick="applyHits()">حفظ</button></div>';
+  h+='<div class="row" style="margin-top:8px"><button class="btn alt" onclick="sess.hits=null;closeSheet();render()">رجوع للحساب التلقائي ('+auto+')</button></div>';
+  h+='<div class="hintline" style="margin-top:8px">التلقائي = عدد الطلقات اللي على اللوحة في الحلقات. لو مش بتحط كل الطلقات، اكتب الإصابات بنفسك.</div>';
+  openSheet(h);
+}
+function applyHits(){
+  const n=parseInt($('#hits_num').value,10);
+  if(!isFinite(n)||n<0||n>sess.planned){toast('اكتب رقم بين 0 و '+sess.planned);return;}
+  sess.hits=n;closeSheet();render();
+}
+function delSelected(){
+  if(selShot<0||!sess.shots[selShot]){toast('اختار طلقة الأول');return;}
+  sess.shots.splice(selShot,1);selShot=Math.min(selShot,sess.shots.length-1);drawShots();
+}
+function setPlanned(){
+  let h='<h3>عدد الطلقات</h3><div class="row" style="flex-wrap:wrap;gap:8px">'+
+    [5,10,15,20,30].map(n=>'<button class="btn alt sm" style="flex:0 0 auto;min-width:64px" onclick="sess.planned='+n+';closeSheet();render()">'+n+'</button>').join('')+'</div>';
+  h+='<label>أو رقم تاني</label><input id="pl_num" type="number" inputmode="numeric" placeholder="مثال: 12">';
+  h+='<div class="row" style="margin-top:12px"><button class="btn" onclick="applyPlanned()">حفظ</button></div>';
+  h+='<div class="row" style="margin-top:8px"><button class="btn alt" onclick="closeSheet()">إلغاء</button></div>';
+  openSheet(h);
+}
+function applyPlanned(){
+  const n=parseInt($('#pl_num').value,10);
+  if(!isFinite(n)||n<1||n>100){toast('اكتب رقم من ١ لـ ١٠٠');return;}
+  sess.planned=n;closeSheet();render();
+}
+function setType(t){sess.type=t;render();}
+function cancelSession(){
+  if(sess&&sess.shots.length&&!confirm('تلغي الجلسة من غير حفظ؟'))return;
+  const sid=sess?sess.shooterId:ARG;
+  sess=null;selShot=-1;go('shooter',sid);
+}
+function finishSession(){
+  if(!sess)return;
+  if(!sess.shots.length){toast('مفيش طلقات — دوس على اللوحة الأول');return;}
+  const s=S.shooters.find(x=>x.id===sess.shooterId);if(!s)return;
+  const total=sess.shots.reduce((a,x)=>a+(x.s||0),0);
+  const hits=effectiveHits();
+  const rec={id:sess.id,type:sess.type,planned:sess.planned,hits:hits,shots:sess.shots.slice(),total:total,created:sess.created};
+  s.sessions=s.sessions||[];s.sessions.push(rec);
+  save();
+  const sid=sess.shooterId;sess=null;selShot=-1;
+  toast('اتحفظت الجلسة — الناتج '+total);
+  go('shooter',sid);
+}
+function delSession(shooterId,sid){
+  if(!confirm('تحذف الجلسة؟'))return;
+  const s=S.shooters.find(x=>x.id===shooterId);if(!s)return;
+  s.sessions=(s.sessions||[]).filter(x=>x.id!==sid);save();toast('اتحذفت');go('shooter',shooterId);
+}
+
+/* ============ إضافة / تعديل رامي ============ */
+let draft=null;
+function openShooter(id){
+  if(id){const s=S.shooters.find(x=>x.id===id);draft=JSON.parse(JSON.stringify(s));}
+  else draft={id:uid(),name:'',weapon:(WEAPONS[0]||{}).id||'',photo:null,sessions:[],created:new Date().toISOString()};
+  drawShooterSheet();
+}
+function drawShooterSheet(){
+  const isEdit=S.shooters.some(x=>x.id===draft.id);
+  let h='<h3>'+(isEdit?'تعديل بيانات الرامي':'رامي جديد')+'</h3>';
+  h+='<label>اسم الرامي</label><input id="s_name" value="'+esc(draft.name||'')+'" placeholder="اكتب الاسم">';
+  h+='<label>نوع السلاح</label><select id="s_weapon">'+WEAPONS.map(w=>'<option value="'+w.id+'"'+(w.id===draft.weapon?' selected':'')+'>'+esc(w.name)+'</option>').join('')+'</select>';
+  h+='<label style="margin-top:14px">صورة الرامي</label>';
+  h+='<div id="photoBox"></div>';
+  h+='<div class="row" style="margin-top:14px"><button class="btn" onclick="saveShooter()">حفظ</button></div>';
+  h+='<div class="row" style="margin-top:8px"><button class="btn alt" onclick="cancelShooter()">إلغاء</button></div>';
+  openSheet(h);
+  drawPhotoBox();
+}
+function drawPhotoBox(){
+  const box=$('#photoBox');if(!box||!draft)return;
+  const has=!!draft.photo;
+  box.innerHTML=(has?'<img class="photo-full" id="pvimg" alt="صورة الرامي">':'<div class="hintline">مفيش صورة — تقدر تصوّره دلوقتي أو تختار من المعرض</div>')+
+    '<div class="pbtns">'+
+    '<button class="btn sm" onclick="pickPhoto(\''+draft.id+'\',\'cam\')">📷 صوّر الرامي</button>'+
+    '<button class="btn alt sm" onclick="pickPhoto(\''+draft.id+'\',\'gal\')">🖼 من المعرض</button>'+
+    (has?'<button class="btn red sm" onclick="removePhoto(\''+draft.id+'\')">حذف الصورة</button>':'')+
+    '</div>';
+  if(has){const im=$('#pvimg'),d=getPhoto(draft.id);if(im&&d)im.src=d;}
+}
+function removePhoto(id){
+  delPhoto(id);
+  const sh=S.shooters.find(x=>x.id===id);if(sh){sh.photo=null;save();}
+  if(draft&&draft.id===id)draft.photo=null;
+  if($('#photoBox'))drawPhotoBox();
+  render();toast('الصورة اتحذفت');
+}
+function saveShooter(){
+  const nm=$('#s_name').value.trim();
+  if(!nm){toast('اكتب اسم الرامي');return;}
+  draft.name=nm;draft.weapon=$('#s_weapon').value;
+  draft.photo=photoMeta(draft.id);
+  const i=S.shooters.findIndex(x=>x.id===draft.id);
+  if(i>=0)S.shooters[i]=draft;else S.shooters.push(draft);
+  if(!save())return;
+  const id=draft.id;draft=null;closeSheet();toast('اتحفظ');
+  go('shooter',id);
+}
+function cancelShooter(){
+  if(draft&&!S.shooters.some(x=>x.id===draft.id)&&draft.photo)delPhoto(draft.id);
+  draft=null;closeSheet();render();
+}
+function delShooter(id){
+  const s=S.shooters.find(x=>x.id===id);
+  if(!confirm('تحذف الرامي «'+((s&&s.name)||'')+'» وصورته؟'))return;
+  delPhoto(id);S.shooters=S.shooters.filter(x=>x.id!==id);save();toast('اتحذف');go('home');
+}
+function openSheet(html){$('#sheet').innerHTML=html;$('#sw').classList.add('on');}
+function closeSheet(){$('#sw').classList.remove('on');$('#sheet').innerHTML='';}
+
+/* ============ النسخة الاحتياطية ============ */
+function viewBackup(){
+  const snaps=snapList();
+  let h='<div class="hero"><div class="lbl">نسخة احتياطية</div><div class="big" style="font-size:26px">تصدير / استرجاع</div>'+
+    '<div class="sub">آخر حفظ: '+(S.updatedAt?new Date(S.updatedAt).toLocaleString('ar-EG'):'—')+'</div></div>';
+  h+='<button class="btn" onclick="exportData()">⬇️ تصدير نسخة (ملف)</button>';
+  h+='<div class="row" style="margin-top:8px"><button class="btn alt" onclick="$(\'#imp\').click()">⬆️ استرجاع من ملف</button></div>';
+  h+='<input id="imp" type="file" accept="application/json,.json" style="display:none" onchange="importData(this)">';
+  h+='<div class="sec"><h2>نسخ داخلية تلقائية</h2></div>';
+  snaps.forEach((s,i)=>{if(!s){h+='<div class="item"><div class="hintline">نسخة '+(i+1)+': فاضية</div></div>';return;}
+    h+='<div class="item"><div class="kv"><b>نسخة '+(i+1)+'</b><span>'+new Date(s.ts).toLocaleString('ar-EG')+'</span></div>'+
+      '<div class="row" style="margin-top:8px"><button class="btn sm" onclick="restoreSnap(\''+s.key+'\')">استرجاع</button></div></div>';});
+  h+='<div class="sec"><h2>منطقة خطر</h2></div>';
+  h+='<button class="btn red" onclick="resetAll()">🗑 مسح كل البيانات</button>';
+  h+='<div class="mini">النسخة بتتحفظ تلقائي في ٣ خانات بالتبادل مع كل تعديل. الأفضل كمان تصدّر ملف كل فترة وتحفظه على الواتس أو الدرايف.</div>';
+  h+='<div class="row" style="margin-top:12px"><button class="btn alt" onclick="go(\'home\')">رجوع</button></div>';
+  return h;
+}
+function exportData(){
+  try{
+    const photos={};S.shooters.forEach(s=>{if(s.photo){const d=getPhoto(s.id);if(d)photos[s.id]=d;}});
+    const payload=Object.assign({},S,{photos:photos});
+    const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='shooting-backup-'+today()+'.json';
+    document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);
+    toast('تم تصدير الملف');
+  }catch(e){toast('التصدير مش شغال هنا');}
+}
+function importData(inp){
+  const f=inp.files&&inp.files[0];if(!f)return;
+  const rd=new FileReader();
+  rd.onload=()=>{try{
+    const d=JSON.parse(rd.result);
+    if(!d||typeof d!=='object'||!('shooters' in d)){toast('الملف مش نسخة من البرنامج');return;}
+    if(!confirm('هيتم استبدال البيانات الحالية بالملف. متأكد؟'))return;
+    if(d.photos&&typeof d.photos==='object'){Object.keys(d.photos).forEach(k=>setPhoto(k,d.photos[k]));delete d.photos;}
+    S=migrate(d);save();toast('تم الاسترجاع');go('home');
+  }catch(e){toast('الملف مش مقروء');}};
+  rd.readAsText(f);
+}
+function restoreSnap(k){
+  if(!confirm('ترجع للنسخة دي؟ البيانات الحالية هتتستبدل.'))return;
+  try{const o=JSON.parse(localStorage.getItem(k)||'null');if(!o||!o.data){toast('النسخة فاضية');return;}
+    S=migrate(o.data);save();toast('تم الاسترجاع');go('home');}catch(e){toast('مش قادر أسترجع');}
+}
+function resetAll(){
+  if(!confirm('هيتم مسح كل الرماة وصورهم. متأكد؟'))return;
+  S.shooters.forEach(s=>delPhoto(s.id));
+  S=blankState();save();toast('اتمسح كله');go('home');
+}
+
+/* ============ تشغيل ============ */
+$('#ttl').textContent=S.settings.title||'تقييم الرماية';
+render();
+if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});}
+</script>
+</body>
+</html>
