@@ -526,33 +526,43 @@ function targetSVG(){
 }
 function attachTarget(){
   const svg=$('#tgt');if(!svg)return;
-  let dragIdx=-1;
-  const pt=e=>{const r=svg.getBoundingClientRect();const x=((e.clientX-r.left)/r.width)*2.5-1.25;const y=((e.clientY-r.top)/r.height)*2.5-1.25;return{x:x,y:y};};
+  let downPt=null,cand=-1,moved=false,dragIdx=-1;
+  const pt=e=>{const r=svg.getBoundingClientRect();return{x:((e.clientX-r.left)/r.width)*2.5-1.25,y:((e.clientY-r.top)/r.height)*2.5-1.25};};
   const nearest=p=>{let bi=-1,bd=0.09;for(let i=0;i<sess.shots.length;i++){const d=Math.hypot(sess.shots[i].x-p.x,sess.shots[i].y-p.y);if(d<bd){bd=d;bi=i;}}return bi;};
+  const put=(i,p)=>{const sh=sess.shots[i];if(!sh)return;const sc=scoreFor(p.x,p.y);sh.x=p.x;sh.y=p.y;sh.s=sc.s;sh.xi=sc.x;};
   svg.addEventListener('pointerdown',e=>{
     e.preventDefault();
-    const p=pt(e);
-    let i=nearest(p);
-    if(i<0){
-      if(sess.shots.length>=sess.planned){toast('وصلت لعدد الطلقات — زوّد العدد أو احذف طلقة');return;}
-      const sc=scoreFor(p.x,p.y);
-      sess.shots.push({x:p.x,y:p.y,s:sc.s,xi:sc.x});
-      i=sess.shots.length-1;
-    }
-    selShot=i;dragIdx=i;drawShots();
+    downPt=pt(e);cand=nearest(downPt);moved=false;dragIdx=-1;
     try{svg.setPointerCapture(e.pointerId);}catch(err){}
   });
   svg.addEventListener('pointermove',e=>{
-    if(dragIdx<0)return;
-    e.preventDefault();
-    const p=pt(e);const sc=scoreFor(p.x,p.y);
-    const sh=sess.shots[dragIdx];if(!sh)return;
-    sh.x=p.x;sh.y=p.y;sh.s=sc.s;sh.xi=sc.x;
-    drawShots();
+    if(!downPt)return;
+    const p=pt(e);
+    if(!moved&&Math.hypot(p.x-downPt.x,p.y-downPt.y)>0.022)moved=true;
+    if(moved&&cand>=0){dragIdx=cand;put(cand,p);drawShots();}
   });
-  const end=e=>{if(dragIdx>=0){dragIdx=-1;drawShots();}};
-  svg.addEventListener('pointerup',end);
-  svg.addEventListener('pointercancel',end);
+  const finish=e=>{
+    if(!downPt){return;}
+    if(!moved){
+      if(sess.shots.length<sess.planned){
+        const p=downPt;
+        const sc=scoreFor(p.x,p.y);
+        sess.shots.push({x:p.x,y:p.y,s:sc.s,xi:sc.x});
+        selShot=sess.shots.length-1;
+      }else if(cand>=0){
+        selShot=cand;
+        toast('وصلت لعدد الطلقات — زوّد العدد أو احذف طلقة');
+      }else{
+        toast('وصلت لعدد الطلقات — زوّد العدد أو احذف طلقة');
+      }
+      drawShots();
+    }else if(dragIdx>=0){
+      drawShots();
+    }
+    downPt=null;cand=-1;moved=false;dragIdx=-1;
+  };
+  svg.addEventListener('pointerup',finish);
+  svg.addEventListener('pointercancel',()=>{downPt=null;cand=-1;moved=false;dragIdx=-1;});
   drawShots();
 }
 function drawShots(){
