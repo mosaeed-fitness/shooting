@@ -57,6 +57,12 @@ main{padding:14px 14px 10px;max-width:560px;margin:0 auto}
 .row{display:flex;gap:8px}
 .row>*{flex:1}
 .divider{height:1px;background:var(--line);margin:22px 0 14px}
+/* ===== quick hits ===== */
+.hitsBox{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px;text-align:center}
+.stepper{display:flex;align-items:center;justify-content:center;gap:22px;margin:12px 0}
+.sbtn{width:64px;height:64px;border-radius:50%;background:var(--card2);border:1px solid var(--line);color:var(--txt);font-size:30px;line-height:1;font-family:inherit}
+.sbtn:active{background:var(--accent);color:var(--on-accent)}
+.hval{font-size:46px;font-weight:800;min-width:86px;color:var(--accent)}
 /* ===== session meta chips ===== */
 .metaRow{display:flex;gap:6px;margin-bottom:8px;overflow-x:auto}
 .mchip{flex:1;min-width:0;background:var(--card);border:1px solid var(--line);color:var(--txt);border-radius:11px;
@@ -168,7 +174,14 @@ function weaponName(id){ const w=WEAPONS.find(function(x){return x.id===id;}); r
 const TARGET = { rings: 10, innerTen: 0.06, blackFrom: 7, paper: 1.18 };
 
 /* الوضعية — عدّل من هنا */
-const POSITIONS = ['واقف', 'مرتكز', 'من الحركة'];
+const POSITIONS = ['واقف', 'راقد', 'مرتكز', 'من الحركة'];
+/* أشكال الرماية — عدّل من هنا */
+const FACES = [
+  { id: 'circles', name: 'دوائر الرماية' },
+  { id: 'long',    name: 'شاخص طولي' },
+  { id: 'half',    name: 'شاخص نصفي' }
+];
+function faceName(id){ const f=FACES.find(x=>x.id===id); return f?f.name:(id||'—'); }
 /* نوع التمرين — عدّل من هنا */
 const SESSION_KINDS = ['تدريب', 'اختبار', 'تأهيل'];
 const EXERCISES = POSITIONS; // اسم قديم متوافق
@@ -335,8 +348,9 @@ function viewShooter(id){
   const s=S.shooters.find(x=>x.id===id);
   if(!s){return '<div class="empty">الرامي مش موجود</div><div class="row" style="margin-top:10px"><button class="btn" onclick="go(\'home\')">رجوع للرماة</button></div>';}
   const sess=(s.sessions||[]).slice().sort((a,b)=>String(b.created||'').localeCompare(String(a.created||'')));
-  const best=sess.reduce((m,x)=>Math.max(m,x.total||0),0);
-  const last=sess.length?(sess[0].total||0):null;
+  const scOf=x=>(x.score!=null?x.score:((x.hits!=null?x.hits:(x.shots||[]).length)*10));
+  const best=sess.reduce((m,x)=>Math.max(m,scOf(x)),0);
+  const last=sess.length?scOf(sess[0]):null;
   let h='<div class="hero" style="padding:0;overflow:hidden">';
   if(s.photo){
     h+='<div style="position:relative;width:100%;aspect-ratio:16/10;background:#0a0d0e">'+
@@ -358,15 +372,18 @@ function viewShooter(id){
   sess.forEach(x=>{
     const hits=x.hits!=null?x.hits:(x.shots||[]).length;
     const pct=hitPct(hits,x.planned||0);
+    const score=(x.score!=null?x.score:hits*10);
+    const g=x.group;
     h+='<div class="item">'+
-      '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px">'+
+      '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">'+
         '<div style="min-width:0">'+
           '<div style="font-weight:800;font-size:15.5px">'+esc(kindOf(x))+' • '+esc(posOf(x))+'</div>'+
           '<div class="hintline">'+esc(weaponName(x.weapon))+' • <span class="num">'+esc(fmtWhen(whenOf(x)))+'</span></div>'+
-          '<div class="hintline"><span class="num">'+hits+'/'+(x.planned||0)+'</span> إصابة (<span class="num">'+pct+'%</span>)</div>'+
+          '<div class="hintline"><span class="num">'+hits+'/'+(x.planned||0)+'</span> إصابة (<span class="num">'+pct+'%</span>) • '+esc(faceName(x.face||'circles'))+'</div>'+
+          (g?'<div class="hintline">التجميع <span class="num">'+pctOf(g.spread)+'%</span> ('+esc(g.tight)+') • المركز '+esc(g.dir)+' <span class="num">'+pctOf(g.off)+'%</span></div>':'')+
         '</div>'+
         '<div style="text-align:center;flex:0 0 auto;min-width:62px">'+
-          '<div class="num" style="font-size:26px;font-weight:800;color:var(--accent);line-height:1">'+(x.total||0)+'</div>'+
+          '<div class="num" style="font-size:26px;font-weight:800;color:var(--accent);line-height:1">'+score+'</div>'+
           '<div class="hintline">من <span class="num">'+((x.planned||0)*10)+'</span></div>'+
         '</div>'+
       '</div>'+
@@ -383,35 +400,116 @@ function viewShooter(id){
 let sess=null, selShot=-1;
 function openSession(shooterId){
   const sh=S.shooters.find(x=>x.id===shooterId);
-  sess={id:uid(),shooterId:shooterId,kind:SESSION_KINDS[0],pos:POSITIONS[0],weapon:(sh&&sh.weapon)||(WEAPONS[0]||{}).id,
-        when:nowLocal(),planned:10,hits:null,shots:[],created:new Date().toISOString()};
+  sess={id:uid(),shooterId:shooterId,kind:SESSION_KINDS[0],pos:POSITIONS[0],
+        weapon:(sh&&sh.weapon)||(WEAPONS[0]||{}).id,when:nowLocal(),
+        face:'circles',mode:'shots',planned:5,hits:null,shots:[],
+        created:new Date().toISOString()};
   selShot=-1;go('session');
 }
+function hitsCount(){
+  if(sess.mode==='hits') return sess.hits!=null?sess.hits:0;
+  return sess.shots.filter(x=>(x.s||0)>=1).length;
+}
+function effectiveHits(){ return hitsCount(); }
+function hitPct(h,p){ return p>0?Math.round(h/p*100):0; }
+function sessionScore(){ return hitsCount()*10; }
+function ringScore(){ return sess.shots.reduce((a,x)=>a+(x.s||0),0); }
+
+/* إحصاءات التجميع: حجم التجميع، متوسط البعد، ميل المركز */
+function groupStats(shots){
+  if(!shots||shots.length<2)return null;
+  const n=shots.length;
+  let cx=0,cy=0;
+  shots.forEach(s=>{cx+=s.x;cy+=s.y;}); cx/=n; cy/=n;
+  let spread=0;
+  for(let a=0;a<n;a++)for(let b=a+1;b<n;b++){
+    const d=Math.hypot(shots[a].x-shots[b].x,shots[a].y-shots[b].y);
+    if(d>spread)spread=d;
+  }
+  const meanR=shots.reduce((a,s)=>a+Math.hypot(s.x-cx,s.y-cy),0)/n;
+  const off=Math.hypot(cx,cy);
+  const hw=Math.abs(cx)<0.05?'':(cx>0?'يمين':'شمال');
+  const vw=Math.abs(cy)<0.05?'':(cy>0?'تحت':'فوق');
+  const dir=[hw,vw].filter(Boolean).join(' ')||'في النص';
+  const tight=spread<0.16?'ضيق':(spread<0.34?'متوسط':'واسع');
+  return {spread:spread,meanR:meanR,off:off,dir:dir,tight:tight,cx:cx,cy:cy,n:n};
+}
+function pctOf(v){ return Math.round(v*100); }
+
 function viewSession(){
   const s=S.shooters.find(x=>x.id===sess.shooterId);
-  const hits=effectiveHits();
+  const hits=hitsCount();
   let h='<div class="sessTop"><div class="who">'+esc((s&&s.name)||'')+'</div><span class="pill">جلسة جديدة</span></div>';
   h+='<div class="metaRow">'+
-     '<button class="mchip" onclick="editSessionMeta()"><span>'+esc(sess.kind)+'</span></button>'+
-     '<button class="mchip" onclick="editSessionMeta()"><span>'+esc(weaponName(sess.weapon))+'</span></button>'+
+     '<button class="mchip" onclick="editSessionMeta()">'+esc(sess.kind)+'</button>'+
+     '<button class="mchip" onclick="editSessionMeta()">'+esc(weaponName(sess.weapon))+'</button>'+
      '<button class="mchip" onclick="editSessionMeta()"><span class="num">'+esc(fmtWhen(sess.when))+'</span></button>'+
+     '</div>';
+  h+='<div class="metaRow">'+
+     '<button class="mchip" onclick="setFaceSheet()">🎯 '+esc(faceName(sess.face))+'</button>'+
+     '<button class="mchip" onclick="setPlanned()"><span class="num">'+sess.planned+'</span> طلقة</button>'+
+     '<button class="mchip" onclick="setModeSheet()">'+(sess.mode==='hits'?'⚡ سريع':'✍️ تفصيلي')+'</button>'+
      '</div>';
   h+='<div class="seg" style="margin-bottom:10px">'+POSITIONS.map(t=>'<button class="'+(sess.pos===t?'on':'')+'" onclick="setType(\''+t+'\')">'+t+'</button>').join('')+'</div>';
   h+='<div class="tiles t4">'+
-     '<div class="tile acc"><div class="k">الناتج</div><div class="v num" id="liveScore">0</div></div>'+
-     '<div class="tile"><div class="k">المطلقة</div><div class="v num" id="liveCount">'+sess.planned+'</div></div>'+
+     '<div class="tile acc"><div class="k">النتيجة</div><div class="v num" id="liveScore">'+sessionScore()+'</div></div>'+
      '<div class="tile"><div class="k">الإصابات</div><div class="v num" id="liveHits">'+hits+'</div></div>'+
+     '<div class="tile"><div class="k">المطلقة</div><div class="v num" id="liveCount">'+sess.planned+'</div></div>'+
      '<div class="tile"><div class="k">الإصابة</div><div class="v num" id="livePct">'+hitPct(hits,sess.planned)+'%</div></div>'+
      '</div>';
-  h+='<div class="targetWrap">'+targetSVG()+'</div>';
-  h+='<div class="chips" id="shotChips"></div>';
-  h+='<div class="hintline" style="text-align:center;margin-bottom:12px">دوس على اللوحة تحط الطلقة في مكانها — واسحبها تظبطها</div>';
+  if(sess.mode==='hits'){
+    h+='<div class="hitsBox"><div class="hintline">اكتب كام طلقة جابت الشكل</div>'+
+       '<div class="stepper"><button class="sbtn" onclick="bumpHits(-1)">−</button>'+
+       '<div class="hval num" id="hitsVal">'+hits+'</div>'+
+       '<button class="sbtn" onclick="bumpHits(1)">+</button></div>'+
+       '<div class="hintline" style="text-align:center">النتيجة = الإصابات × ١٠ (من <span class="num">'+(sess.planned*10)+'</span>)</div></div>';
+  }else if(sess.face==='circles'){
+    h+='<div class="targetWrap">'+targetSVG()+'</div>';
+    h+='<div class="chips" id="shotChips"></div>';
+    h+='<div class="hintline" style="text-align:center;margin-bottom:12px">دوس على اللوحة تحط الطلقة في مكانها — واسحبها تظبطها</div>';
+  }else{
+    h+='<div class="empty" style="margin-bottom:12px">شكل «'+esc(faceName(sess.face))+'» لسه محتاج صورة اللوحة الحقيقية اللي بتستخدموها.<br>'+
+       'ابعت صورة اللوحة وأنا أظبط الشكل والدرجات عليه. لحد ما تيجي، استخدم «دوائر الرماية» أو الطريقة السريعة.</div>';
+  }
   h+='<button class="btn block" onclick="finishSession()">✔ إنهاء وحفظ الجلسة</button>';
-  h+='<div class="row" style="margin-top:8px"><button class="btn alt" onclick="setPlanned()">🔢 عدد المطلقة</button><button class="btn alt" onclick="editHits()">🎯 الإصابات</button></div>';
+  h+='<div class="row" style="margin-top:8px"><button class="btn alt" onclick="setModeSheet()">'+(sess.mode==='hits'?'✍️ تحط الطلقات على الشكل':'⚡ سريع: الإصابات بس')+'</button><button class="btn alt" onclick="delSelected()">🗑 حذف الطلقة</button></div>';
   h+='<div class="divider"></div>';
-  h+='<div class="row"><button class="btn red" onclick="delSelected()">🗑 حذف الطلقة المحددة</button></div>';
-  h+='<div class="row" style="margin-top:8px"><button class="btn alt" onclick="cancelSession()">إلغاء الجلسة</button></div>';
+  h+='<div class="row"><button class="btn alt" onclick="cancelSession()">إلغاء الجلسة</button></div>';
   return h;
+}
+function bumpHits(d){
+  const v=Math.max(0,Math.min(sess.planned,(sess.hits!=null?sess.hits:0)+d));
+  sess.hits=v;render();
+}
+function setModeSheet(){
+  let h='<h3>طريقة تسجيل الجلسة</h3>';
+  h+='<button class="btn '+(sess.mode==='hits'?'':'alt')+'" style="margin-bottom:8px" onclick="sess.mode=\'hits\';closeSheet();render()">⚡ سريع — أكتب عدد الإصابات بس</button>';
+  h+='<button class="btn '+(sess.mode==='shots'?'':'alt')+'" onclick="sess.mode=\'shots\';closeSheet();render()">✍️ تفصيلي — أحط الطلقات على الشكل</button>';
+  h+='<div class="mini">في التفصيلي النتيجة بتتحسب من الطلقات اللي على الشكل، والتجميع بيتقاس من أماكنها. في السريع بتكتب الإصابات والنتيجة = الإصابات × ١٠.</div>';
+  openSheet(h);
+}
+function setFaceSheet(){
+  let h='<h3>شكل الرماية</h3>';
+  FACES.forEach(f=>{
+    h+='<button class="btn '+(sess.face===f.id?'':'alt')+'" style="margin-bottom:8px" onclick="sess.face=\''+f.id+'\';closeSheet();render()">'+esc(f.name)+'</button>';
+  });
+  h+='<div class="mini">«دوائر الرماية» شغالة بدرجات من ١ لـ ١٠. الشكلين التانيين مستنيين صورة اللوحة اللي بتستخدموها عشان أظبطهم عليها.</div>';
+  openSheet(h);
+}
+function setType(t){sess.pos=t;render();}
+function editSessionMeta(){
+  let h='<h3>بيانات الجلسة</h3>';
+  h+='<label>نوع التمرين</label><div class="seg">'+SESSION_KINDS.map(t=>'<button class="'+(sess.kind===t?'on':'')+'" onclick="sess.kind=\''+t+'\';editSessionMeta()">'+t+'</button>').join('')+'</div>';
+  h+='<label>السلاح</label><select id="sm_weapon">'+WEAPONS.map(w=>'<option value="'+w.id+'"'+(w.id===sess.weapon?' selected':'')+'>'+esc(w.name)+'</option>').join('')+'</select>';
+  h+='<label>التاريخ والوقت</label><input id="sm_when" type="datetime-local" value="'+esc(sess.when||nowLocal())+'">';
+  h+='<div class="row" style="margin-top:16px"><button class="btn" onclick="applySessionMeta()">حفظ</button></div>';
+  h+='<div class="row" style="margin-top:8px"><button class="btn alt" onclick="closeSheet()">إلغاء</button></div>';
+  openSheet(h);
+}
+function applySessionMeta(){
+  sess.weapon=$('#sm_weapon').value;
+  const w=$('#sm_when').value; if(w)sess.when=w;
+  closeSheet();render();
 }
 function targetSVG(){
   const R=TARGET.rings;let c='';
@@ -424,7 +522,7 @@ function targetSVG(){
   c+='<circle cx="0" cy="0" r="'+TARGET.innerTen+'" fill="none" stroke="#e0a13c" stroke-width="0.005" stroke-dasharray="0.022 0.016"/>';
   c+='<g id="shots"></g>';
   return '<svg id="tgt" viewBox="-1.25 -1.25 2.5 2.5" style="width:100%;height:auto;display:block;touch-action:none">'+
-    '<rect x="-1.25" y="-1.25" width="2.5" height="2.5" fill="#0b100e"/>'+c+'</svg>';
+    '<rect x="-1.25" y="-1.25" width="2.5" height="2.5" fill="#0a0d0e"/>'+c+'</svg>';
 }
 function attachTarget(){
   const svg=$('#tgt');if(!svg)return;
@@ -466,65 +564,26 @@ function drawShots(){
     h+='<text x="'+(sh.x+0.07).toFixed(4)+'" y="'+(sh.y-0.07).toFixed(4)+'" font-size="0.125" fill="#f6d79b" font-family="sans-serif">'+sh.s+'</text>';
   });
   g.innerHTML=h;
-  const tot=sess.shots.reduce((a,x)=>a+(x.s||0),0);
+  const tot=sessionScore();
+  const hits=hitsCount();
   if($('#liveScore'))$('#liveScore').textContent=tot;
   if($('#liveCount'))$('#liveCount').textContent=sess.planned;
-  const hits=effectiveHits();
-  if($('#liveHits'))$('#liveHits').textContent=hits+(sess.hits==null?'':' *');
+  if($('#liveHits'))$('#liveHits').textContent=hits;
   if($('#livePct'))$('#livePct').textContent=hitPct(hits,sess.planned)+'%';
   const chips=$('#shotChips');
   if(chips){
     chips.innerHTML=sess.shots.map((x,i)=>'<span class="pill '+(i===selShot?'on':'')+'" style="cursor:pointer" onclick="selShot='+i+';drawShots()">'+(i+1)+': '+(x.s===0?'خارج':(x.xi?'X':x.s))+'</span>').join('')||'<span class="hintline">لسه مفيش طلقات</span>';
   }
 }
-function effectiveHits(){ return sess.hits!=null?sess.hits:sess.shots.filter(x=>(x.s||0)>=1).length; }
-function hitPct(h,p){ return p>0?Math.round(h/p*100):0; }
-function editHits(){
-  const auto=sess.shots.filter(x=>(x.s||0)>=1).length;
-  let h='<h3>عدد الإصابات</h3>';
-  h+='<div class="hintline">المطلق في الجلسة: <b>'+sess.planned+'</b> • الطلقات اللي حطيتها على اللوحة: <b>'+sess.shots.length+'</b> (منها إصابات: '+auto+')</div>';
-  h+='<label>الإصابات اللي حصلت فعلاً</label><input id="hits_num" type="number" inputmode="numeric" value="'+(sess.hits!=null?sess.hits:auto)+'" placeholder="0">';
-  h+='<div class="row" style="margin-top:12px"><button class="btn" onclick="applyHits()">حفظ</button></div>';
-  h+='<div class="row" style="margin-top:8px"><button class="btn alt" onclick="sess.hits=null;closeSheet();render()">رجوع للحساب التلقائي ('+auto+')</button></div>';
-  h+='<div class="hintline" style="margin-top:8px">التلقائي = عدد الطلقات اللي على اللوحة في الحلقات. لو مش بتحط كل الطلقات، اكتب الإصابات بنفسك.</div>';
-  openSheet(h);
-}
-function applyHits(){
-  const n=parseInt($('#hits_num').value,10);
-  if(!isFinite(n)||n<0||n>sess.planned){toast('اكتب رقم بين 0 و '+sess.planned);return;}
-  sess.hits=n;closeSheet();render();
-}
 function delSelected(){
   if(selShot<0||!sess.shots[selShot]){toast('اختار طلقة الأول');return;}
   sess.shots.splice(selShot,1);selShot=Math.min(selShot,sess.shots.length-1);drawShots();
 }
 function setPlanned(){
-  let h='<h3>عدد الطلقات</h3><div class="row" style="flex-wrap:wrap;gap:8px">'+
-    [5,10,15,20,30].map(n=>'<button class="btn alt sm" style="flex:0 0 auto;min-width:64px" onclick="sess.planned='+n+';closeSheet();render()">'+n+'</button>').join('')+'</div>';
-  h+='<label>أو رقم تاني</label><input id="pl_num" type="number" inputmode="numeric" placeholder="مثال: 12">';
-  h+='<div class="row" style="margin-top:12px"><button class="btn" onclick="applyPlanned()">حفظ</button></div>';
-  h+='<div class="row" style="margin-top:8px"><button class="btn alt" onclick="closeSheet()">إلغاء</button></div>';
+  let h='<h3>عدد الطلقات</h3><div class="row" style="flex-wrap:wrap;gap:8px">';
+  for(let n=1;n<=10;n++) h+='<button class="btn '+(sess.planned===n?'':'alt')+' sm" style="flex:0 0 auto;min-width:52px" onclick="sess.planned='+n+';closeSheet();render()">'+n+'</button>';
+  h+='</div><div class="mini">من ١ لـ ١٠ طلقات.</div>';
   openSheet(h);
-}
-function applyPlanned(){
-  const n=parseInt($('#pl_num').value,10);
-  if(!isFinite(n)||n<1||n>100){toast('اكتب رقم من ١ لـ ١٠٠');return;}
-  sess.planned=n;closeSheet();render();
-}
-function setType(t){sess.pos=t;render();}
-function editSessionMeta(){
-  let h='<h3>بيانات الجلسة</h3>';
-  h+='<label>نوع التمرين</label><div class="seg">'+SESSION_KINDS.map(t=>'<button class="'+(sess.kind===t?'on':'')+'" onclick="sess.kind=\''+t+'\';editSessionMeta()">'+t+'</button>').join('')+'</div>';
-  h+='<label>السلاح</label><select id="sm_weapon">'+WEAPONS.map(w=>'<option value="'+w.id+'"'+(w.id===sess.weapon?' selected':'')+'>'+esc(w.name)+'</option>').join('')+'</select>';
-  h+='<label>التاريخ والوقت</label><input id="sm_when" type="datetime-local" value="'+esc(sess.when||nowLocal())+'">';
-  h+='<div class="row" style="margin-top:16px"><button class="btn" onclick="applySessionMeta()">حفظ</button></div>';
-  h+='<div class="row" style="margin-top:8px"><button class="btn alt" onclick="closeSheet()">إلغاء</button></div>';
-  openSheet(h);
-}
-function applySessionMeta(){
-  sess.weapon=$('#sm_weapon').value;
-  const w=$('#sm_when').value; if(w)sess.when=w;
-  closeSheet();render();
 }
 function cancelSession(){
   if(sess&&sess.shots.length&&!confirm('تلغي الجلسة من غير حفظ؟'))return;
@@ -533,17 +592,19 @@ function cancelSession(){
 }
 function finishSession(){
   if(!sess)return;
-  if(!sess.shots.length){toast('مفيش طلقات — دوس على اللوحة الأول');return;}
+  const hits=hitsCount();
+  if(hits<=0){toast(sess.mode==='hits'?'اكتب عدد الإصابات':'حط الطلقات على الشكل الأول');return;}
   const s=S.shooters.find(x=>x.id===sess.shooterId);if(!s)return;
-  const total=sess.shots.reduce((a,x)=>a+(x.s||0),0);
-  const hits=effectiveHits();
+  const g=groupStats(sess.shots);
   const rec={id:sess.id,kind:sess.kind,pos:sess.pos,weapon:sess.weapon,when:sess.when,
-             planned:sess.planned,hits:hits,shots:sess.shots.slice(),total:total,
+             face:sess.face,mode:sess.mode,planned:sess.planned,hits:hits,
+             score:hits*10,ringScore:(sess.mode==='shots'?ringScore():null),
+             group:g,shots:sess.shots.slice(),
              created:(sess.when?new Date(sess.when).toISOString():new Date().toISOString())};
   s.sessions=s.sessions||[];s.sessions.push(rec);
   save();
   const sid=sess.shooterId;sess=null;selShot=-1;
-  toast('اتحفظت الجلسة — الناتج '+total);
+  toast('اتحفظت — النتيجة '+rec.score);
   go('shooter',sid);
 }
 function delSession(shooterId,sid){
