@@ -37,7 +37,7 @@ main{padding:14px 14px 10px;max-width:560px;margin:0 auto}
 .hero .big small{font-size:14px;font-weight:600;color:var(--mut);letter-spacing:0}
 .hero .sub{color:var(--mut);font-size:var(--fs-cap);margin-top:6px}
 /* ===== tiles ===== */
-.tiles{display:grid;gap:8px;margin:12px 0}
+.tiles{display:grid;gap:8px;margin:10px 0 8px}
 .tiles.t4{grid-template-columns:repeat(4,1fr)}
 .tiles.t3{grid-template-columns:repeat(3,1fr)}
 .tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 6px;text-align:center;min-width:0}
@@ -58,7 +58,7 @@ main{padding:14px 14px 10px;max-width:560px;margin:0 auto}
 .row>*{flex:1}
 .divider{height:1px;background:var(--line);margin:22px 0 14px}
 /* ===== session meta chips ===== */
-.metaRow{display:flex;gap:6px;margin-bottom:10px;overflow-x:auto}
+.metaRow{display:flex;gap:6px;margin-bottom:8px;overflow-x:auto}
 .mchip{flex:1;min-width:0;background:var(--card);border:1px solid var(--line);color:var(--txt);border-radius:11px;
   padding:9px 8px;font:inherit;font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mchip:active{background:var(--card2)}
@@ -115,7 +115,7 @@ input:focus,select:focus{outline:2px solid var(--accent-dk);border-color:var(--a
 /* ===== target screen ===== */
 .sessTop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
 .sessTop .who{font-weight:800;font-size:var(--fs-t);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.targetWrap{position:relative;width:100%;max-width:min(100%,58vh);margin:0 auto;
+.targetWrap{position:relative;width:100%;max-width:min(100%,calc(100vh - 400px));margin:0 auto;
   background:#0a0d0e;border:1px solid var(--line);border-radius:20px;overflow:hidden;padding:6px}
 .targetWrap svg{width:100%;height:auto;display:block;border-radius:14px;touch-action:none}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:10px 2px 4px;-webkit-overflow-scrolling:touch}
@@ -313,7 +313,7 @@ function viewHome(){
     '<div class="big num">'+n+' <small>رامي</small></div>'+
     '<div class="sub"><span class="num">'+totalSess+'</span> جلسة مسجلة • '+esc(WEAPONS.map(w=>w.name).join(' • '))+'</div></div>';
   h+='<button class="btn block" onclick="openShooter()">＋ رامي جديد</button>';
-  h+='<div class="sec"><h2>الرماة</h2><span class="cnt">'+n+'</span></div>';
+  h+='<div class="sec"><h2>الرماة</h2></div>';
   if(!n){h+='<div class="empty">مفيش رماة لسه.<br>اضغط «رامي جديد» وضيف الاسم والصورة ونوع السلاح.</div>';return h;}
   h+='<div class="grid">';
   S.shooters.forEach(s=>{
@@ -353,7 +353,7 @@ function viewShooter(id){
      '</div></div></div>';
   h+='<button class="btn block" style="margin-top:12px" onclick="openSession(\''+s.id+'\')">🎯 جلسة رماية جديدة</button>';
   h+='<div class="row" style="margin-top:8px"><button class="btn alt" onclick="openShooter(\''+s.id+'\')">✏️ تعديل البيانات والصورة</button></div>';
-  h+='<div class="sec"><h2>الجلسات</h2><span class="cnt">'+sess.length+'</span></div>';
+  h+='<div class="sec"><h2>الجلسات</h2></div>';
   if(!sess.length)h+='<div class="empty">مفيش جلسات لسه.<br>اضغط «جلسة رماية جديدة» وسجّل الطلقات على اللوحة.</div>';
   sess.forEach(x=>{
     const hits=x.hits!=null?x.hits:(x.shots||[]).length;
@@ -370,7 +370,7 @@ function viewShooter(id){
           '<div class="hintline">من <span class="num">'+((x.planned||0)*10)+'</span></div>'+
         '</div>'+
       '</div>'+
-      '<div class="row" style="margin-top:10px"><button class="btn red sm" style="flex:1" onclick="delSession(\''+s.id+'\',\''+x.id+'\')">حذف الجلسة</button></div>'+
+      '<div style="display:flex;justify-content:flex-end;margin-top:8px"><button class="btn red sm" onclick="delSession(\''+s.id+'\',\''+x.id+'\')">حذف الجلسة</button></div>'+
     '</div>';
   });
   h+='<div class="divider"></div>';
@@ -390,8 +390,7 @@ function openSession(shooterId){
 function viewSession(){
   const s=S.shooters.find(x=>x.id===sess.shooterId);
   const hits=effectiveHits();
-  let h='<div class="sessTop"><div class="who">'+esc((s&&s.name)||'')+'</div>'+
-    '<button class="btn alt sm" style="flex:0 0 auto;min-height:38px;padding:6px 10px" onclick="editSessionMeta()">بيانات الجلسة</button></div>';
+  let h='<div class="sessTop"><div class="who">'+esc((s&&s.name)||'')+'</div><span class="pill">جلسة جديدة</span></div>';
   h+='<div class="metaRow">'+
      '<button class="mchip" onclick="editSessionMeta()"><span>'+esc(sess.kind)+'</span></button>'+
      '<button class="mchip" onclick="editSessionMeta()"><span>'+esc(weaponName(sess.weapon))+'</span></button>'+
