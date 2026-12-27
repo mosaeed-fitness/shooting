@@ -1337,7 +1337,7 @@ function pickWhenDay(){
   return String(w).slice(0,10);
 }
 function startRunSetup(){
-  pickSel=(S.run?S.run.ids.slice():S.shooters.filter(function(s){return !doneToday(s);}).map(function(s){return s.id;}));
+  pickSel=S.shooters.filter(function(s){return !doneToday(s);}).map(function(s){return s.id;});
   pickSetup=(S.run&&S.run.setup)?Object.assign({},S.run.setup):defSetup();
   go('runSetup');
 }
@@ -1374,11 +1374,11 @@ function viewRunSetup(){
   S.shooters.forEach(s=>{
     const on=picks.indexOf(s.id)>=0;
     const was=doneToday(s);
-    h+='<div class="item" onclick="toggleRunPick(\''+s.id+'\')" style="display:flex;align-items:center;gap:12px;'+(on?'border-color:var(--accent)':'')+(was?' opacity:.55':'')+'">'+
+    h+='<div class="item" onclick="toggleRunPick(\''+s.id+'\')" style="display:flex;align-items:center;gap:12px;'+(on?'border-color:var(--accent);':'')+(was?'opacity:.55':'')+'">'+
       '<div style="width:26px;height:26px;border-radius:8px;border:2px solid '+(on?'var(--accent)':'var(--line)')+';background:'+(on?'var(--accent)':'transparent')+';display:flex;align-items:center;justify-content:center;color:var(--on-accent);font-weight:900">'+(on?'✓':'')+'</div>'+
       '<div style="min-width:0;flex:1"><div style="font-weight:800;font-size:15.5px">'+esc(s.name||'بدون اسم')+'</div>'+
       '<div class="hintline">'+esc(s.rank||'بدون رتبة')+(s.safety&&s.safety.v?' <span class="pill" style="flex:0 0 auto;background:#3a1414;color:#ff8f8f;border-color:#5a1f1f">⚠ أمن الميدان</span>':'')+'</div></div>'+
-      ((S.run&&S.run.done&&S.run.done[s.id])?'<span class="pill g" style="flex:0 0 auto">✓ تم الاختبار</span>':(was?'<span class="pill g" style="flex:0 0 auto">✓ تم اختباره</span>':''))+'</div>';
+      ((was||(S.run&&S.run.done&&S.run.done[s.id]))?'<span class="pill g" style="flex:0 0 auto">✓ تم اختباره</span>':'')+'</div>';
   });
   h+='<div class="row" style="margin-top:8px"><button class="btn alt" onclick="openShooter()">＋ رامي جديد</button></div>';
   h+='<button class="btn block" style="margin-top:12px" onclick="beginRun()">ابدأ الاختبار'+(picks.length?(' ('+picks.length+')'):'')+'</button>';
@@ -1391,7 +1391,8 @@ function beginRun(){
   const p=Object.assign({},pickSetup||defSetup());
   S.settings.last=p;
   if(S.run){
-    S.run.ids=picks;
+    const keep=(S.run.ids||[]).filter(function(id){return S.run.done[id]&&picks.indexOf(id)<0;});
+    S.run.ids=picks.concat(keep);
     S.run.setup=p;
     const nd={};picks.forEach(id=>{if(S.run.done[id])nd[id]=S.run.done[id];});
     S.run.done=nd;save();pickSel=null;
