@@ -957,7 +957,7 @@ function reportFaceSVG(fid, shots, size){
   if(kcm){
     const barCm=(10/kcm)<(vw*0.62)?10:5;
     const barLen=barCm/kcm;
-    const yB=vy+vh-fs0*2.4;
+    const yB=vy+vh-fs0*4.2;
     const x0=vx+(vw-barLen)/2;
     const tk=fs0*1.5;
     let rl='<g stroke="#8f99a1" stroke-width="'+(fs0*0.22).toFixed(3)+'">';
@@ -968,7 +968,7 @@ function reportFaceSVG(fid, shots, size){
       rl+='<line x1="'+xx.toFixed(3)+'" y1="'+(yB-(big?tk:tk*0.5)).toFixed(3)+'" x2="'+xx.toFixed(3)+'" y2="'+(yB+(big?tk:tk*0.5)).toFixed(3)+'"/>';
     }
     rl+='</g>';
-    rl+='<text x="'+(x0+barLen/2).toFixed(3)+'" y="'+(yB+fs0*2.6).toFixed(3)+'" font-size="'+(fs0*1.15).toFixed(3)+'" fill="#c9d0d6" font-family="system-ui,sans-serif" text-anchor="middle">'+barCm+' سم</text>';
+    rl+='<text x="'+(x0+barLen/2).toFixed(3)+'" y="'+(yB+fs0*2.4).toFixed(3)+'" font-size="'+(fs0*1.15).toFixed(3)+'" fill="#c9d0d6" font-family="system-ui,sans-serif" text-anchor="middle">'+barCm+' سم</text>';
     ruler=rl;
   }
   return '<svg viewBox="'+vx.toFixed(3)+' '+vy.toFixed(3)+' '+vw.toFixed(3)+' '+vh.toFixed(3)+'" preserveAspectRatio="xMidYMid meet" style="width:100%;max-width:'+(size||320)+'px;height:auto;display:block;margin:0 auto;border-radius:10px;background:#0a0d0e">'+inner+sh+ruler+'</svg>';
