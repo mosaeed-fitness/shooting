@@ -970,13 +970,13 @@ function reportFaceSVG(fid, shots, size){
   const vx=minX, vy=minY, vw=(maxX-minX), vh=(maxY-minY);
   let sh='';
   const _fs=Math.max(vw,vh)*0.055;
-  const _plans=planLabels(list.map(function(p){return {x:(p.dx!=null?p.dx:p.x), y:(p.dy!=null?p.dy:p.y), num:(p.i+1)};}),_fs*2.5,_fs*1.15,null);
+  const _plans=planLabels(list.map(function(p){return {x:(p.dx!=null?p.dx:p.x), y:(p.dy!=null?p.dy:p.y), num:(p.i+1)};}),_fs*2.0,_fs*1.15,{x1:vx+_fs*0.7,x2:vx+vw-_fs*0.7,y1:vy+_fs*0.7,y2:vy+vh-_fs*1.4});
   list.forEach(function(p,i2){
     const x=(p.dx!=null?p.dx:p.x), y=(p.dy!=null?p.dy:p.y);
     const fs=_fs, lab=_plans[i2];
-    sh+=holeMarkup(x,y,fs*0.80,p.miss,false);
+    sh+=holeMarkup(x,y,fs*0.46,p.miss,false);
     if(lab.leader){
-      const ex=x+(lab.dx>=0?fs*1.0:-fs*1.0), ey=y+(lab.dy>=0?fs*0.7:-fs*0.7);
+      const ex=x+(lab.dx>=0?fs*0.62:-fs*0.62), ey=y+(lab.dy>=0?fs*0.45:-fs*0.45);
       const tx=lab.lx-(lab.anchor==='start'?fs*0.15:-fs*0.15), ty=lab.ly-fs*0.30;
       sh+='<line x1="'+ex.toFixed(3)+'" y1="'+ey.toFixed(3)+'" x2="'+tx.toFixed(3)+'" y2="'+ty.toFixed(3)+'" stroke="#fffdf6" stroke-width="'+(fs*0.42).toFixed(3)+'" stroke-linecap="round"/>';
       sh+='<line x1="'+ex.toFixed(3)+'" y1="'+ey.toFixed(3)+'" x2="'+tx.toFixed(3)+'" y2="'+ty.toFixed(3)+'" stroke="#141210" stroke-width="'+(fs*0.16).toFixed(3)+'" stroke-linecap="round"/>';
@@ -1091,16 +1091,16 @@ function drawShots(){
   });
   const labPlan=planLabels(sess.shots.map(function(s2,i3){
     return {x:disp[i3].x, y:disp[i3].y, num:(isRectFace(sess.face)?(i3+1):(s2.s!=null?s2.s:0))};
-  }),0.105,0.05,{x1:-1.22,x2:1.22,y1:-1.22,y2:1.22});
+  }),0.078,0.05,{x1:-1.20,x2:1.20,y1:-1.20,y2:1.20});
   sess.shots.forEach((sh,i)=>{
     const on=i===selShot;
     const p=disp[i];
     const miss=(isRectFace(sess.face)&&!sh.on);
-    h+=holeMarkup(p.x,p.y,(on?0.052:0.043),miss,on);
+    h+=holeMarkup(p.x,p.y,(on?0.034:0.026),miss,on);
     const txt=isRectFace(sess.face)?String(i+1):(sh.s!=null?String(sh.s):'');
     const lab=labPlan[i];
     if(lab.leader){
-      const ex=p.x+(lab.dx>=0?0.045:-0.045), ey=p.y+(lab.dy>=0?0.03:-0.03);
+      const ex=p.x+(lab.dx>=0?0.030:-0.030), ey=p.y+(lab.dy>=0?0.022:-0.022);
       const tx=lab.lx-(lab.anchor==='start'?0.008:-0.008), ty=lab.ly-0.012;
       h+='<line x1="'+ex.toFixed(4)+'" y1="'+ey.toFixed(4)+'" x2="'+tx.toFixed(4)+'" y2="'+ty.toFixed(4)+'" stroke="#fff8e6" stroke-width="0.020" stroke-linecap="round"/>';
       h+='<line x1="'+ex.toFixed(4)+'" y1="'+ey.toFixed(4)+'" x2="'+tx.toFixed(4)+'" y2="'+ty.toFixed(4)+'" stroke="#12110f" stroke-width="0.008" stroke-linecap="round"/>';
@@ -1569,6 +1569,7 @@ function viewReportPeriod(){
   });
   h+='<button class="btn block no-print" style="margin-top:12px" onclick="window.print()">🖨 طباعة أو حفظ PDF</button>';
   h+='<div class="row no-print" style="margin-top:8px"><button class="btn alt" onclick="go(\'shooter\',\''+sh.id+'\')">رجوع</button></div>';
+  h+='<div class="no-print" style="height:calc(92px + env(safe-area-inset-bottom))"></div>';
   return h;
 }
 function viewReport(){
@@ -1624,6 +1625,7 @@ function viewReport(){
   h+='<button class="btn block no-print" style="margin-top:12px" onclick="window.print()">🖨 طباعة أو حفظ PDF</button>';
   h+='<button class="btn alt block no-print" style="margin-top:8px" onclick="exportReport()">⬇️ تصدير نص</button>';
   h+='<div class="row no-print" style="margin-top:8px"><button class="btn alt" onclick="go(\'shooter\',\''+sh.id+'\')">رجوع</button></div>';
+  h+='<div class="no-print" style="height:calc(92px + env(safe-area-inset-bottom))"></div>';
   return h;
 }
 function exportReport(){
@@ -1749,6 +1751,7 @@ function viewReportAll(){
   });
   h+='<button class="btn block no-print" style="margin-top:12px" onclick="window.print()">🖨 طباعة أو حفظ PDF</button>';
   h+='<div class="row no-print" style="margin-top:8px"><button class="btn alt" onclick="go(\'home\')">رجوع</button></div>';
+  h+='<div class="no-print" style="height:calc(92px + env(safe-area-inset-bottom))"></div>';
   return h;
 }
 function viewDaily(){
