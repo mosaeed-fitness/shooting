@@ -723,9 +723,9 @@ function viewHome(){
     const pend=runPending();
     h+='<button class="btn block" onclick="go(\'run\')">▶ كمّل رماية اليوم — فاضل <span class="num">'+pend.length+'</span></button>';
   }else{
+    h+='<button class="btn block" onclick="startRunSetup()">▶ ابدأ رماية اليوم</button>';
     if(S.lastSummary&&S.lastSummary.rows&&S.lastSummary.rows.length&&!S.run)
       h+='<div class="row" style="margin-top:8px"><button class="btn alt" onclick="go(\'summary\')">📊 خلاصة آخر اختبار</button></div>';
-    h+='<button class="btn block" onclick="startRunSetup()">▶ ابدأ رماية اليوم</button>';
     h+='<div class="row" style="margin-top:8px"><button class="btn alt" onclick="go(\'prec\')">🏆 ترتيب الدقة</button><button class="btn alt" onclick="go(\'daily\')">📄 تقرير اليوم</button></div>';
     h+='<div class="row" style="margin-top:8px"><button class="btn alt" onclick="go(\'repall\')">📊 تقرير شامل — كل الرماة</button></div>';
   }
