@@ -732,6 +732,7 @@ function viewHome(){
   h+='<div class="row" style="margin-top:8px"><button class="btn alt" onclick="openShooter()">＋ رامي جديد</button></div>';
   h+='<div class="sec"><h2>الرماة</h2></div>';
   if(!n){h+='<div class="empty">مفيش رماة لم يُختبر.<br>اضغط «رامي جديد» وضيف الاسم والصورة ونوع السلاح.</div>';return h;}
+  h+='<div class="shootersGrid">';
   S.shooters.forEach(s=>{
     const ini=(s.name||'؟').trim().charAt(0);
     const ns=(s.sessions||[]).length;
@@ -749,6 +750,7 @@ function viewHome(){
       '<div class="sarrow">‹</div>'+
       '</div>';
   });
+  h+='</div>';
   h+='<div class="mini">البيانات على الموبايل ده — البرنامج شغال أوفلاين. خد نسخة من زر «نسخة» فوق كل فترة.</div>';
   return h;
 }
