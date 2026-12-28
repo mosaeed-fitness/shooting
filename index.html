@@ -326,6 +326,10 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 .drill.on{border-color:var(--accent);background:var(--accent-soft)}
 @media print{.drill.on{border-color:#111!important;background:#fff!important}}
 
+/* ورقة كل المختبرين */
+.ptab2 td.mist{white-space:normal;font-size:11.5px;color:var(--mut);min-width:150px}
+@media print{.ptab2 td.mist{color:#333!important;font-size:9.5pt}}
+
 /* جدول ملف الرامي */
 .tabwrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
 .ptab{width:100%;border-collapse:collapse;font-size:12.5px;min-width:520px}
@@ -753,13 +757,14 @@ function render(){
     else if(CUR==='summary')h=viewSummary();
     else if(CUR==='prec')h=viewPrec();
     else if(CUR==='rank')h=viewRank();
+    else if(CUR==='sheet')h=viewSheet();
     else if(CUR==='daily')h=viewDaily();
     else if(CUR==='repall')h=viewReportAll();
     else if(CUR==='report')h=viewReport();
     else if(CUR==='shfile')h=viewShFile(ARG);
     else if(CUR==='backup')h=viewBackup();
     else h=viewHome();
-    if(CUR==='report'||CUR==='daily'||CUR==='repall'||CUR==='summary'||CUR==='shfile'){
+    if(CUR==='report'||CUR==='daily'||CUR==='repall'||CUR==='summary'||CUR==='shfile'||CUR==='sheet'){
       h='<div class="printdoc">'+printHeadFor(CUR)+h+printSign()+'</div>';
     }
     $('#view').innerHTML=h;
@@ -904,6 +909,57 @@ function viewRank(){
   return h;
 }
 
+
+/* ============ ورقة نتيجة كل المختبرين ============ */
+function topMistakesOf(s,n){
+  const cnt={};
+  (s.sessions||[]).slice(-5).forEach(function(x){
+    (x.missReasons||[]).forEach(function(v){if(v)cnt[v]=(cnt[v]||0)+1;});
+    (x.mistakes||[]).forEach(function(m){if(m)cnt[m]=(cnt[m]||0)+1;});
+  });
+  return Object.keys(cnt).map(function(k){return {t:k,n:cnt[k]};})
+    .sort(function(a,b){return b.n-a.n;}).slice(0,n||3);
+}
+function viewSheet(){
+  const rows=rankRows();
+  rows.sort(function(a,b){
+    const d1=(b.hit==null?-1:b.hit)-(a.hit==null?-1:a.hit); if(d1)return d1;
+    const d2=(b.prec==null?-1:b.prec)-(a.prec==null?-1:a.prec); if(d2)return d2;
+    const d3=(b.score==null?-1:b.score)-(a.score==null?-1:a.score); if(d3)return d3;
+    return (a.cm==null?999:a.cm)-(b.cm==null?999:b.cm);
+  });
+  let h=stepBar('نتيجة كل المختبرين','ورقة واحدة فيها كل الرماة اللي اختبروا، من الأفضل، جاهزة للطباعة والتوقيع.');
+  if(!rows.length){
+    h+='<div class="empty">لسه مفيش نتايج مسجّلة.</div>';
+    h+='<div class="row no-print" style="margin-top:10px"><button class="btn alt" onclick="go(\'home\')">رجوع</button></div>';
+    return h;
+  }
+  h+='<div class="tabwrap"><table class="ptab ptab2"><thead><tr>'+
+     '<th>#</th><th>الرتبة</th><th>الاسم</th><th>طلقات الإصابة</th><th>النتيجة</th><th>الدقة</th><th>الأخطاء الشخصية</th>'+
+     '</tr></thead><tbody>';
+  let pos=0;
+  rows.forEach(function(r){
+    pos++;
+    const sh2=S.shooters.find(x=>x.id===r.id)||{};
+    const tm=topMistakesOf(sh2,3);
+    const mk=tm.length?tm.map(function(t){return esc(t.t)+' ('+t.n+')';}).join(' • '):'—';
+    h+='<tr>'+
+       '<td class="num">'+pos+'</td>'+
+       '<td>'+esc(sh2.rank||'—')+'</td>'+
+       '<td><b>'+esc(r.name)+'</b></td>'+
+       '<td class="num">'+(r.hit!=null?r.hit:'—')+'</td>'+
+       '<td class="num">'+(r.score!=null?r.score:'—')+'</td>'+
+       '<td class="num">'+(r.prec!=null?r.prec+'%':'—')+'</td>'+
+       '<td class="mist">'+mk+'</td></tr>';
+  });
+  h+='</tbody></table></div>';
+  h+='<div class="hintline" style="margin-top:8px">الترتيب بعدد طلقات الإصابة، والتعادل بيتحسم بالدقة وقربها من السنتر.</div>';
+  h+='<button class="btn block no-print" style="margin-top:12px" onclick="window.print()">🖨 طباعة النتيجة / حفظ PDF</button>';
+  h+='<div class="row no-print" style="margin-top:8px"><button class="btn alt" onclick="go(\'home\')">رجوع</button></div>';
+  h+='<div class="no-print" style="height:calc(92px + env(safe-area-inset-bottom))"></div>';
+  return h;
+}
+
 /* ============ ملف الرامي: كل اختباراته في صفحة ============ */
 function viewShFile(id){
   const s=S.shooters.find(x=>x.id===id);
@@ -988,7 +1044,7 @@ function viewShFile(id){
 
 /* ============ ورقة الطباعة ============ */
 function printHeadFor(cur){
-  const titles={report:'تقرير رامي',daily:'تقرير رماية اليوم',repall:'تقرير شامل — كل الرماة',summary:'نهاية الاختبار',shfile:'ملف الرامي — كل الاختبارات'};
+  const titles={report:'تقرير رامي',daily:'تقرير رماية اليوم',repall:'تقرير شامل — كل الرماة',summary:'نهاية الاختبار',shfile:'ملف الرامي — كل الاختبارات',sheet:'نتيجة كل المختبرين'};
   let who='';
   try{
     if(cur==='report'&&repRef&&repRef.sid){
@@ -999,6 +1055,7 @@ function printHeadFor(cur){
       const s=S.shooters.find(x=>x.id===repRef.sid);
       if(s)who=s.name+(s.rank?(' — '+s.rank):'');
     }
+    if(cur==='sheet')who='نتيجة الرماية — مرتبة من الأفضل';
     if(cur==='shfile'&&ARG){
       const s2=S.shooters.find(x=>x.id===ARG);
       if(s2)who=s2.name+(s2.rank?(' — '+s2.rank):'');
@@ -1038,6 +1095,7 @@ function viewHome(){
     if(S.lastSummary&&S.lastSummary.rows&&S.lastSummary.rows.length&&!S.run)
       h+='<div class="row" style="margin-top:8px"><button class="btn alt" onclick="go(\'summary\')">📊 خلاصة آخر اختبار</button></div>';
     h+='<div class="row" style="margin-top:8px"><button class="btn alt" onclick="go(\'rank\')">🏆 ترتيب الرماة</button><button class="btn alt" onclick="go(\'daily\')">📄 تقرير اليوم</button></div>';
+    h+='<button class="btn alt block" style="margin-top:8px" onclick="go(\'sheet\')">🖨 نتيجة كل المختبرين — للطباعة</button>';
     h+='<div class="row" style="margin-top:8px"><button class="btn alt" onclick="go(\'repall\')">📊 تقرير شامل — كل الرماة</button></div>';
   }
   h+='<div class="row" style="margin-top:8px"><button class="btn alt" onclick="openShooter()">＋ رامي جديد</button></div>';
