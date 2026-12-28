@@ -321,6 +321,22 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
   .ps-line{border-bottom:1px solid #111;height:14mm}
   .repface,.targetWrap{max-width:none!important}
 }
+
+/* جدول ملف الرامي */
+.tabwrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+.ptab{width:100%;border-collapse:collapse;font-size:12.5px;min-width:520px}
+.ptab th{color:var(--mut);font-weight:700;text-align:right;padding:10px 8px;border-bottom:1px solid var(--line);white-space:nowrap;font-size:11.5px}
+.ptab td{padding:10px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.ptab tr:last-child td{border-bottom:0}
+.ptab td b{color:var(--accent)}
+@media print{
+  .tabwrap{overflow:visible;border:0;background:#fff}
+  .ptab{min-width:0;font-size:10.5pt;color:#111}
+  .ptab th{color:#111;border-bottom:1px solid #111;padding:6px 4px}
+  .ptab td{border-bottom:1px solid #ccc;padding:6px 4px}
+  .ptab td b{color:#111}
+  .ptab tr{break-inside:avoid}
+}
 </style>
 </head>
 <body>
@@ -735,9 +751,10 @@ function render(){
     else if(CUR==='daily')h=viewDaily();
     else if(CUR==='repall')h=viewReportAll();
     else if(CUR==='report')h=viewReport();
+    else if(CUR==='shfile')h=viewShFile(ARG);
     else if(CUR==='backup')h=viewBackup();
     else h=viewHome();
-    if(CUR==='report'||CUR==='daily'||CUR==='repall'||CUR==='summary'){
+    if(CUR==='report'||CUR==='daily'||CUR==='repall'||CUR==='summary'||CUR==='shfile'){
       h='<div class="printdoc">'+printHeadFor(CUR)+h+printSign()+'</div>';
     }
     $('#view').innerHTML=h;
@@ -749,9 +766,91 @@ function render(){
     $('#view').innerHTML='<div class="warn"><b>حصل خطأ في العرض</b><br>البيانات محفوظة. من زر «نسخة» تقدر تسترجع.</div>';
   }
 }
+
+/* ============ ملف الرامي: كل اختباراته في صفحة ============ */
+function viewShFile(id){
+  const s=S.shooters.find(x=>x.id===id);
+  if(!s)return '<div class="empty">الرامي مش موجود</div><div class="row" style="margin-top:10px"><button class="btn" onclick="go(\'home\')">رجوع للرماة</button></div>';
+  const all=(s.sessions||[]).slice().sort((a,b)=>String(whenOf(a)).localeCompare(String(whenOf(b))));
+  const n=all.length;
+  const scOf=x=>(x.score!=null?x.score:null);
+  const scores=all.map(scOf).filter(v=>v!=null);
+  const best=scores.length?Math.max.apply(null,scores):null;
+  const lastS=n?scOf(all[n-1]):null;
+  const avg=scores.length?Math.round(scores.reduce((a,b)=>a+b,0)/scores.length):null;
+  const hp=all.filter(x=>x.planned).map(x=>Math.round((x.hits||0)/x.planned*100));
+  const avgHit=hp.length?Math.round(hp.reduce((a,b)=>a+b,0)/hp.length):null;
+  const cms=all.map(x=>x.cmAvg).filter(v=>v!=null);
+  const avgCm=cms.length?Math.round(cms.reduce((a,b)=>a+b,0)/cms.length*10)/10:null;
+  const delta=(scores.length>=2)?(scores[scores.length-1]-scores[scores.length-2]):null;
+  const cnt={};
+  all.forEach(function(x){
+    (x.missReasons||[]).forEach(function(v){if(v)cnt[v]=(cnt[v]||0)+1;});
+    (x.mistakes||[]).forEach(function(m){if(m)cnt[m]=(cnt[m]||0)+1;});
+  });
+  const top3=Object.keys(cnt).map(function(k){return {t:k,n:cnt[k]};}).sort(function(a,b){return b.n-a.n;}).slice(0,3);
+  let h=stepBar('ملف الرامي','كل اختباراته من أول يوم في صفحة واحدة، وأكتر أخطائه تكرارًا.');
+  h+='<div class="hero">'+
+     '<div class="shTop">'+
+       '<div class="shAvatar">'+(s.photo?'<img data-photo="'+s.id+'" alt="صورة الرامي">':esc((s.name||'؟').trim().charAt(0)))+'</div>'+
+       '<div class="shId"><div class="lbl">ملف الرامي</div>'+
+         '<div class="shName">'+esc(s.name||'بدون اسم')+'</div>'+
+         '<div class="sub">'+esc(s.rank||'بدون رتبة')+' • أُضيف '+dshort((s.created||'').slice(0,10))+'</div></div>'+
+     '</div>'+
+     '<div class="tiles t4" style="margin-bottom:0">'+
+       tile('الاختبارات',n,'')+
+       tile('أفضل',(best!=null?best:'—'),'acc')+
+       tile('آخر',(lastS!=null?lastS:'—'),'acc')+
+       tile('المتوسط',(avg!=null?avg:'—'),'')+
+     '</div></div>';
+  h+='<div class="tiles t3" style="margin-top:10px">'+
+     tile('متوسط الإصابة',(avgHit!=null?avgHit+'%':'—'),'')+
+     tile('متوسط البعد',(avgCm!=null?avgCm+' سم':'—'),'')+
+     tile('آخر فرق',(delta!=null?((delta>0?'+':'')+delta):'—'),'')+
+   '</div>';
+  if(delta!=null){
+    const txt=delta>0?('اتحسن '+delta+' عن اللي قبله'):(delta<0?('نزل '+Math.abs(delta)+' عن اللي قبله'):'زي اللي قبله بالظبط');
+    h+='<div class="item" style="margin-top:12px"><div class="hintline">المستوى</div><div style="font-weight:800;margin-top:4px">'+esc(txt)+'</div></div>';
+  }
+  if(top3.length){
+    h+='<div class="sec"><h2>أكتر ٣ أخطاء بتتكرر</h2></div>';
+    top3.forEach(function(t,i){
+      h+='<div class="item" style="display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:6px">'+
+         '<div style="font-weight:800"><span class="num">'+(i+1)+'.</span> '+esc(t.t)+'</div>'+
+         '<div class="hintline"><span class="num">'+t.n+'</span> مرة</div></div>';
+    });
+  }else{
+    h+='<div class="item" style="margin-top:12px"><div class="hintline">مفيش أخطاء مسجّلة لحد دلوقتي.</div></div>';
+  }
+  if(n){
+    h+='<div class="sec"><h2>كل الاختبارات</h2><span class="cnt"><span class="num">'+n+'</span></span></div>';
+    h+='<div class="tabwrap"><table class="ptab"><thead><tr>'+
+       '<th>التاريخ</th><th>السلاح</th><th>الشكل</th><th>المطلوب</th><th>إصابة</th><th>خارج</th><th>النتيجة</th><th>الدقة</th>'+
+       '</tr></thead><tbody>';
+    all.slice().reverse().forEach(function(x){
+      const planned=x.planned||0, hits=(x.hits!=null?x.hits:0), out=Math.max(0,planned-hits);
+      h+='<tr><td class="num">'+esc(fmtWhen(whenOf(x)))+'</td>'+
+         '<td>'+esc(weaponName(x.weapon))+'</td>'+
+         '<td>'+esc(faceName(x.face))+'</td>'+
+         '<td class="num">'+planned+'</td>'+
+         '<td class="num">'+hits+'</td>'+
+         '<td class="num">'+out+'</td>'+
+         '<td class="num"><b>'+((x.score!=null)?x.score:'—')+'</b></td>'+
+         '<td class="num">'+((x.prec!=null)?(x.prec+'%'):'—')+'</td></tr>';
+    });
+    h+='</tbody></table></div>';
+  }else{
+    h+='<div class="empty" style="margin-top:12px">لسه مفيش اختبارات مسجّلة للرامي ده.</div>';
+  }
+  h+='<button class="btn block no-print" style="margin-top:12px" onclick="window.print()">🖨 طباعة / حفظ PDF</button>';
+  h+='<div class="row no-print" style="margin-top:8px"><button class="btn alt" onclick="go(\'shooter\',\''+s.id+'\')">رجوع</button></div>';
+  h+='<div class="no-print" style="height:calc(92px + env(safe-area-inset-bottom))"></div>';
+  return h;
+}
+
 /* ============ ورقة الطباعة ============ */
 function printHeadFor(cur){
-  const titles={report:'تقرير رامي',daily:'تقرير رماية اليوم',repall:'تقرير شامل — كل الرماة',summary:'نهاية الاختبار'};
+  const titles={report:'تقرير رامي',daily:'تقرير رماية اليوم',repall:'تقرير شامل — كل الرماة',summary:'نهاية الاختبار',shfile:'ملف الرامي — كل الاختبارات'};
   let who='';
   try{
     if(cur==='report'&&repRef&&repRef.sid){
@@ -761,6 +860,10 @@ function printHeadFor(cur){
     if(cur==='daily'&&repRef&&repRef.sid){
       const s=S.shooters.find(x=>x.id===repRef.sid);
       if(s)who=s.name+(s.rank?(' — '+s.rank):'');
+    }
+    if(cur==='shfile'&&ARG){
+      const s2=S.shooters.find(x=>x.id===ARG);
+      if(s2)who=s2.name+(s2.rank?(' — '+s2.rank):'');
     }
     if(cur==='summary'&&S.lastSummary&&S.lastSummary.rows){
       who=S.lastSummary.rows.length+' رامي';
@@ -860,6 +963,7 @@ function viewShooter(id){
        '<div class="hintline" style="color:#ffb3b3">متكرر في <span class="num">'+sc2+'</span> رماية مسجّلة</div></div>';
   }
   h+='<button class="btn block" style="margin-top:12px" onclick="openSession(\''+s.id+'\')">🎯 تسجيل نتيجة الرماية</button>';
+  h+='<button class="btn alt block" style="margin-top:8px" onclick="go(\'shfile\',\''+s.id+'\')">📄 ملف الرامي — كل اختباراته</button>';
   if(inRun)h+='<div class="row" style="margin-top:8px"><button class="btn alt" onclick="go(\'run\')">← قائمة المتواجدين</button></div>';
   h+='<div class="row" style="margin-top:8px"><button class="btn alt" onclick="openShooter(\''+s.id+'\')">✏️ تعديل البيانات والصورة</button></div>';
   if(sess.length>1){
