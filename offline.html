@@ -323,7 +323,9 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
   .savebar{max-width:760px;margin:0 auto;left:0;right:0}
   .savebar .btn{font-size:17px}
   /* التقارير: عمود أوسع وأوضح */
-  #view{max-width:1000px;margin:0 auto}
+  #view{max-width:none}
+  body[data-cur="report"] #view,body[data-cur="repall"] #view,
+  body[data-cur="daily"] #view,body[data-cur="summary"] #view{max-width:1040px;margin:0 auto}
   #view svg{max-width:760px!important}
   .sheet{max-width:720px;margin:0 auto;border-radius:26px;max-height:88vh}
   .sheet-wrap{align-items:center;justify-content:center;padding:24px}
@@ -2368,6 +2370,7 @@ if(!lockReady()){setTimeout(function(){if(!lockReady()&&!$('#sw').classList.cont
   window.render=function(){
     _render.apply(this,arguments);
     try{
+      if(typeof CUR!=='undefined')document.body.setAttribute('data-cur',CUR);
       if(typeof CUR!=='undefined'&&CUR==='home'&&!document.querySelector('.kbhint')){
         const d=document.createElement('div');
         d.className='kbhint';
@@ -2376,6 +2379,7 @@ if(!lockReady()){setTimeout(function(){if(!lockReady()&&!$('#sw').classList.cont
       }
     }catch(e){}
   };
+  try{render();}catch(e){}
 })();
 </script>
 </body>
