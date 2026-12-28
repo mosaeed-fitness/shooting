@@ -1037,9 +1037,9 @@ function viewShooter(id){
        (s.safety.note?('<div class="hintline" style="color:#ffb3b3">'+esc(s.safety.note)+'</div>'):'')+
        '<div class="hintline" style="color:#ffb3b3">متكرر في <span class="num">'+sc2+'</span> رماية مسجّلة</div></div>';
   }
-  h+=planBlock(s);
   h+='<button class="btn block" style="margin-top:12px" onclick="openSession(\''+s.id+'\')">🎯 تسجيل نتيجة الرماية</button>';
   h+='<button class="btn alt block" style="margin-top:8px" onclick="go(\'shfile\',\''+s.id+'\')">📄 ملف الرامي — كل اختباراته</button>';
+  h+=planBlock(s);
   if(inRun)h+='<div class="row" style="margin-top:8px"><button class="btn alt" onclick="go(\'run\')">← قائمة المتواجدين</button></div>';
   h+='<div class="row" style="margin-top:8px"><button class="btn alt" onclick="openShooter(\''+s.id+'\')">✏️ تعديل البيانات والصورة</button></div>';
   if(sess.length>1){
