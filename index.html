@@ -752,6 +752,7 @@ function render(){
     else if(CUR==='session'&&sess)h=viewSession();
     else if(CUR==='summary')h=viewSummary();
     else if(CUR==='prec')h=viewPrec();
+    else if(CUR==='rank')h=viewRank();
     else if(CUR==='daily')h=viewDaily();
     else if(CUR==='repall')h=viewReportAll();
     else if(CUR==='report')h=viewReport();
@@ -838,6 +839,59 @@ function planBlock(s){
       (on?'<div class="printonly" style="margin-top:4px">✓ تم التنفيذ</div>':'')+
     '</div>';
   });
+  return h;
+}
+
+
+/* ============ ترتيب الرماة: بأفضل عدد إصابات، والتعادل بالدقة ============ */
+function rankRows(){
+  return S.shooters.map(function(s){
+    const ss=s.sessions||[];
+    let bh=null,bp=null,bs=null,bcm=null;
+    ss.forEach(function(x){
+      if(x.hits!=null&&(bh==null||x.hits>bh))bh=x.hits;
+      if(x.prec!=null&&(bp==null||x.prec>bp))bp=x.prec;
+      if(x.score!=null&&(bs==null||x.score>bs))bs=x.score;
+      if(x.cmAvg!=null&&(bcm==null||x.cmAvg<bcm))bcm=x.cmAvg;
+    });
+    return {id:s.id,name:s.name||'بدون اسم',hit:bh,prec:bp,score:bs,cm:bcm,n:ss.length};
+  }).filter(function(r){return r.n>0;});
+}
+function viewRank(){
+  const rows=rankRows();
+  rows.sort(function(a,b){
+    const d1=(b.hit==null?-1:b.hit)-(a.hit==null?-1:a.hit); if(d1)return d1;
+    const d2=(b.prec==null?-1:b.prec)-(a.prec==null?-1:a.prec); if(d2)return d2;
+    const d3=(b.score==null?-1:b.score)-(a.score==null?-1:a.score); if(d3)return d3;
+    return (a.cm==null?999:a.cm)-(b.cm==null?999:b.cm);
+  });
+  let h=stepBar('ترتيب الرماة','الأعلى إصابات الأول، ولو اتساووا الأدق يفوز.');
+  if(!rows.length){h+='<div class="empty">لسه مفيش نتايج مسجّلة.</div>';}
+  else{
+    const keyOf=r=>String(r.hit)+'|'+String(r.prec);
+    let i=0,pos=0;
+    while(i<rows.length){
+      const k=keyOf(rows[i]);
+      const grp=[];
+      while(i<rows.length&&keyOf(rows[i])===k){grp.push(rows[i]);i++;}
+      pos++;
+      const medal=pos===1?'🥇':(pos===2?'🥈':(pos===3?'🥉':String(pos)));
+      const names=grp.length>1?tieNames(grp):esc(grp[0].name);
+      const r0=grp[0];
+      h+='<div class="item" style="margin-bottom:8px">'+
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px">'+
+          '<div style="font-weight:800;font-size:15.5px">'+medal+' '+names+'</div>'+
+          '<div class="pill g"><span class="num">'+(r0.hit!=null?r0.hit:'—')+'</span> إصابة</div>'+
+        '</div>'+
+        '<div class="hintline" style="margin-top:6px">الدقة <span class="num">'+(r0.prec!=null?r0.prec+'%':'—')+'</span> • أعلى نتيجة <span class="num">'+(r0.score!=null?r0.score:'—')+'</span> • <span class="num">'+r0.n+'</span> رماية</div>'+
+        (grp.length>1?'<div class="hintline" style="margin-top:4px">نفس عدد الإصابات ونفس الدقة — التعادل محفوظ.</div>':'')+
+      '</div>';
+    }
+    h+='<div class="hintline" style="margin-top:4px">الترتيب بعدد الإصابات، واللي يتساوى في الإصابات الدقة الأعلى تسبقه.</div>';
+  }
+  h+='<button class="btn alt block no-print" style="margin-top:10px" onclick="go(\'prec\')">تحليل الدقة (القرب من السنتر)</button>';
+  h+='<div class="row no-print" style="margin-top:8px"><button class="btn alt" onclick="go(\'home\')">رجوع</button></div>';
+  h+='<div class="no-print" style="height:calc(92px + env(safe-area-inset-bottom))"></div>';
   return h;
 }
 
@@ -974,7 +1028,7 @@ function viewHome(){
     h+='<button class="btn block" onclick="startRunSetup()">▶ ابدأ رماية اليوم</button>';
     if(S.lastSummary&&S.lastSummary.rows&&S.lastSummary.rows.length&&!S.run)
       h+='<div class="row" style="margin-top:8px"><button class="btn alt" onclick="go(\'summary\')">📊 خلاصة آخر اختبار</button></div>';
-    h+='<div class="row" style="margin-top:8px"><button class="btn alt" onclick="go(\'prec\')">🏆 ترتيب الدقة</button><button class="btn alt" onclick="go(\'daily\')">📄 تقرير اليوم</button></div>';
+    h+='<div class="row" style="margin-top:8px"><button class="btn alt" onclick="go(\'rank\')">🏆 ترتيب الرماة</button><button class="btn alt" onclick="go(\'daily\')">📄 تقرير اليوم</button></div>';
     h+='<div class="row" style="margin-top:8px"><button class="btn alt" onclick="go(\'repall\')">📊 تقرير شامل — كل الرماة</button></div>';
   }
   h+='<div class="row" style="margin-top:8px"><button class="btn alt" onclick="openShooter()">＋ رامي جديد</button></div>';
