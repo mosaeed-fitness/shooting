@@ -285,6 +285,42 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 .savebar{background:linear-gradient(180deg,rgba(10,12,13,.0),#0a0c0d 42%)}
 
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ============================================================
+   الطباعة — ورقة A4 مرتبة جاهزة للتوقيع
+   ============================================================ */
+.printonly{display:none}
+@media print{
+  @page{size:A4;margin:14mm 12mm}
+  html,body{background:#fff!important;color:#111!important}
+  body{padding:0!important;font-size:11.5pt;-webkit-print-color-adjust:exact}
+  header,nav#tabs,.no-print,#sw,#sheet,.savebar,.kbhint,.seg,.chips,.toast,.sheetwrap{display:none!important}
+  main{max-width:none!important;padding:0!important;margin:0!important}
+  #view{max-width:none!important;margin:0!important}
+  .printdoc{display:block!important}
+  .printonly{display:block!important}
+  .printhead{border-bottom:2px solid #111;padding-bottom:8px;margin-bottom:14px}
+  .ph-top{display:flex;justify-content:space-between;font-size:10pt;color:#333}
+  .ph-app{font-weight:800;letter-spacing:0}
+  .ph-title{font-size:19pt;font-weight:800;margin-top:8px;line-height:1.2}
+  .ph-who{margin-top:4px;font-size:12pt;font-weight:700}
+  .hero,.item{border:1px solid #bbb!important;background:#fff!important;box-shadow:none!important;
+    break-inside:avoid;page-break-inside:avoid;margin-bottom:8px}
+  .hero .big{font-size:20pt;color:#111!important}
+  .hero .lbl,.hero .sub,.hintline,.kv>span{color:#333!important}
+  .kv>b,.num,.tile .v,.sec h2,.tile .k{color:#111!important}
+  .sec h2:before{background:#111!important}
+  .tile{background:#fff!important;border:1px solid #ccc!important}
+  svg{max-width:112mm!important;background:#fff!important}
+  svg text{fill:#111!important}
+  svg path,svg line,svg circle{stroke-opacity:1}
+  .pill{background:#fff!important;border:1px solid #999!important;color:#111!important}
+  .printsign{display:flex!important;gap:10mm;margin-top:12mm;break-inside:avoid;page-break-inside:avoid}
+  .ps-col{flex:1}
+  .ps-lbl{font-size:10.5pt;color:#333}
+  .ps-line{border-bottom:1px solid #111;height:14mm}
+  .repface,.targetWrap{max-width:none!important}
+}
 </style>
 </head>
 <body>
@@ -701,6 +737,9 @@ function render(){
     else if(CUR==='report')h=viewReport();
     else if(CUR==='backup')h=viewBackup();
     else h=viewHome();
+    if(CUR==='report'||CUR==='daily'||CUR==='repall'||CUR==='summary'){
+      h='<div class="printdoc">'+printHeadFor(CUR)+h+printSign()+'</div>';
+    }
     $('#view').innerHTML=h;
     const tabOf=(CUR==='run'||CUR==='runSetup'||CUR==='session'||CUR==='summary')?'run':CUR;
     $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.nav===tabOf));
@@ -710,6 +749,37 @@ function render(){
     $('#view').innerHTML='<div class="warn"><b>حصل خطأ في العرض</b><br>البيانات محفوظة. من زر «نسخة» تقدر تسترجع.</div>';
   }
 }
+/* ============ ورقة الطباعة ============ */
+function printHeadFor(cur){
+  const titles={report:'تقرير رامي',daily:'تقرير رماية اليوم',repall:'تقرير شامل — كل الرماة',summary:'نهاية الاختبار'};
+  let who='';
+  try{
+    if(cur==='report'&&repRef&&repRef.sid){
+      const s=S.shooters.find(x=>x.id===repRef.sid);
+      if(s)who=s.name+(s.rank?(' — '+s.rank):'');
+    }
+    if(cur==='daily'&&repRef&&repRef.sid){
+      const s=S.shooters.find(x=>x.id===repRef.sid);
+      if(s)who=s.name+(s.rank?(' — '+s.rank):'');
+    }
+    if(cur==='summary'&&S.lastSummary&&S.lastSummary.rows){
+      who=S.lastSummary.rows.length+' رامي';
+    }
+  }catch(e){}
+  return '<div class="printonly printhead">'+
+    '<div class="ph-top"><div class="ph-app">تقييم مستوى الرماية</div><div class="ph-date">'+esc(fmtWhen(new Date().toISOString()))+'</div></div>'+
+    '<div class="ph-title">'+esc(titles[cur]||'تقرير')+'</div>'+
+    (who?'<div class="ph-who">'+esc(who)+'</div>':'')+
+  '</div>';
+}
+function printSign(){
+  return '<div class="printonly printsign">'+
+    '<div class="ps-col"><div class="ps-lbl">توقيع الرامي</div><div class="ps-line"></div></div>'+
+    '<div class="ps-col"><div class="ps-lbl">توقيع المسؤول</div><div class="ps-line"></div></div>'+
+    '<div class="ps-col"><div class="ps-lbl">التاريخ</div><div class="ps-line"></div></div>'+
+  '</div>';
+}
+
 /* ============ شاشة الرماة ============ */
 function tile(k,v,cls,unit){return '<div class="tile '+(cls||'')+'"><div class="k">'+k+'</div><div class="v num">'+v+(unit?' <small>'+unit+'</small>':'')+'</div></div>';}
 function viewHome(){
@@ -2268,7 +2338,7 @@ purgeAudioOnce();
 if(restoreLive()){ARG=sess.shooterId;CUR='session';}
 render();
 if(!lockReady()){setTimeout(function(){if(!lockReady()&&!$('#sw').classList.contains('on'))setPassSheet(true);},900);}
-if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js?v=4').catch(()=>{});});}
+if('serviceWorker' in navigator){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js?v=5').catch(()=>{});});}
 </script>
 </body>
 </html>
