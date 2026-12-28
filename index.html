@@ -322,6 +322,10 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
   .repface,.targetWrap{max-width:none!important}
 }
 
+/* خطة التدريب */
+.drill.on{border-color:var(--accent);background:var(--accent-soft)}
+@media print{.drill.on{border-color:#111!important;background:#fff!important}}
+
 /* جدول ملف الرامي */
 .tabwrap{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
 .ptab{width:100%;border-collapse:collapse;font-size:12.5px;min-width:520px}
@@ -767,6 +771,76 @@ function render(){
   }
 }
 
+
+/* ============ خطة التدريب — من أخطائه ============ */
+const DRILLS={
+ 'نتش التتك':{t:'قبض وزناد جاف',d:'زناد جاف ١٠ دقايق قبل الرماية — الإصبع يضغط لورا ببطء والسلاح ثابت ما يتحركش.',r:'٢٠ تكرار'},
+ 'ميل السلاح لأحد الجوانب':{t:'ضبط ميل السلاح',d:'حط السلاح على مسطرة أفقية وشوف الميل، وارفع السلاح لنفس الوضع كل مرة.',r:'١٥ تكرار'},
+ 'عدم القبض على السلاح بالطريقة الصحيحة':{t:'القبض الصحيح',d:'الإصبع على الزناد من نصّه، والقبضة تلف حوالين المقبض من غير ضغط زيادة.',r:'١٥ تكرار'},
+ 'إطالة زمن التنشين':{t:'تنشين بطيء بدون وقت',d:'تنشين ٣ ثواني على نقطة صغيرة قبل كل طلقة، من غير عدّة ولا ضغط وقت.',r:'١٠ طلقات'},
+ 'الترمش':{t:'متابعة العين بعد الضربة',d:'بعد كل طلقة خلّي عينك مفتوحة على الشكل ثانيتين — متغمضش ولا تشيل نظرك.',r:'١٠ طلقات'},
+ 'توقع صوت الطلقة':{t:'ضربة مفاجئة',d:'من غير عدّ للطلقة — اضرب في وسط الزفير من غير ما تستنى الصوت.',r:'١٠ طلقات'},
+ 'التنفس أثناء الضرب':{t:'إيقاف النفس',d:'شهيق، نص زفير، وقفة قصيرة، اضرب — التنفس كله قبل التنشين.',r:'١٥ تكرار'},
+ 'عدم غلق العين الخالية من التنشين':{t:'غلق العين الخالية',d:'غطّي العين التانية بقماشة أو غطا، والتنشين بعين واحدة طول التمرين.',r:'١٠ دقايق'},
+ 'عدم تطبيق قاعدة التنشين':{t:'محاذاة الشعيرة',d:'الشعيرة في نص المنشور والمنشور تحت الهدف بالظبط — كرر المحاذاة قبل كل ضربة.',r:'١٥ تكرار'}
+};
+function trainSig(s){const ss=(s.sessions||[]);const last=ss.length?ss[ss.length-1].id:'';return ss.length+'|'+last;}
+function trainingPlan(s){
+  const ss=(s.sessions||[]).slice().sort((a,b)=>String(whenOf(a)).localeCompare(String(whenOf(b))));
+  const recent=ss.slice(-5);
+  const cnt={};
+  recent.forEach(function(x){
+    (x.missReasons||[]).forEach(function(v){if(v)cnt[v]=(cnt[v]||0)+1;});
+    (x.mistakes||[]).forEach(function(m){if(m)cnt[m]=(cnt[m]||0)+1;});
+  });
+  const ranked=Object.keys(cnt).map(function(k){return {k:k,n:cnt[k]};}).sort(function(a,b){return b.n-a.n;});
+  const out=[];
+  ranked.forEach(function(x){
+    if(out.length<3&&DRILLS[x.k]){const d=DRILLS[x.k];out.push({key:x.k,title:d.t,drill:d.d,reps:d.r,n:x.n});}
+  });
+  const cl=ss.slice(-3).filter(function(x){return x.group&&x.group.dir&&x.group.dir!=='في النص';});
+  if(cl.length){
+    const dc={};cl.forEach(function(x){dc[x.group.dir]=(dc[x.group.dir]||0)+1;});
+    const top=Object.keys(dc).sort(function(a,b){return dc[b]-dc[a];})[0];
+    if(dc[top]>=2||cl.length===1){
+      out.push({key:'اتجاه '+top,title:'وضع الجسم والمسافة',n:dc[top],
+        drill:'طلقاته رايحة ناحية '+top+' — راجع وقفة الجسم والمسافة، وابدأ من مسافة أقرب لحد ما ترجع للنص.',reps:'١٠ طلقات'});
+    }
+  }
+  return out.slice(0,4);
+}
+function toggleDrill(id,key){
+  const s=S.shooters.find(x=>x.id===id); if(!s)return;
+  const sig=trainSig(s);
+  if(!s.train||s.train.sig!==sig)s.train={sig:sig,done:{}};
+  s.train.done[key]=!s.train.done[key];
+  save();render();
+}
+function planBlock(s){
+  const plan=trainingPlan(s);
+  const sig=trainSig(s);
+  const done=(s.train&&s.train.sig===sig)?(s.train.done||{}):{};
+  let h='<div class="sec"><h2>خطة التدريب</h2></div>';
+  if(!plan.length){
+    h+='<div class="item"><div class="hintline">مفيش أخطاء متكررة لحد دلوقتي — أول ما يسجّل رماية بأخطاء، الخطة هتظهر لوحدها.</div></div>';
+    return h;
+  }
+  h+='<div class="hintline" style="margin:-2px 0 8px">بتتغير لوحدها بعد كل رماية حسب أخطائه.</div>';
+  plan.forEach(function(p,i){
+    const on=!!done[p.key];
+    h+='<div class="item drill'+(on?' on':'')+'" style="margin-bottom:8px">'+
+      '<div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start">'+
+        '<div style="font-weight:800;font-size:15.5px">'+(i+1)+'. '+esc(p.title)+'</div>'+
+        '<button class="btn sm '+(on?'':'alt')+' no-print" style="flex:0 0 auto;min-width:70px" onclick="toggleDrill(\''+s.id+'\',this.getAttribute(\'data-k\'))" data-k="'+esc(p.key)+'">'+(on?'✓ تم':'علّم')+'</button>'+
+      '</div>'+
+      '<div class="hintline" style="margin-top:6px">'+esc(p.drill)+'</div>'+
+      '<div class="hintline" style="margin-top:4px"><b>'+esc(p.reps)+'</b> • السبب: '+esc(p.key)+' (<span class="num">'+p.n+'</span> مرة)</div>'+
+      (on?'<div class="printonly" style="margin-top:4px">✓ تم التنفيذ</div>':'')+
+    '</div>';
+  });
+  return h;
+}
+
 /* ============ ملف الرامي: كل اختباراته في صفحة ============ */
 function viewShFile(id){
   const s=S.shooters.find(x=>x.id===id);
@@ -822,6 +896,7 @@ function viewShFile(id){
   }else{
     h+='<div class="item" style="margin-top:12px"><div class="hintline">مفيش أخطاء مسجّلة لحد دلوقتي.</div></div>';
   }
+  h+=planBlock(s);
   if(n){
     h+='<div class="sec"><h2>كل الاختبارات</h2><span class="cnt"><span class="num">'+n+'</span></span></div>';
     h+='<div class="tabwrap"><table class="ptab"><thead><tr>'+
@@ -962,6 +1037,7 @@ function viewShooter(id){
        (s.safety.note?('<div class="hintline" style="color:#ffb3b3">'+esc(s.safety.note)+'</div>'):'')+
        '<div class="hintline" style="color:#ffb3b3">متكرر في <span class="num">'+sc2+'</span> رماية مسجّلة</div></div>';
   }
+  h+=planBlock(s);
   h+='<button class="btn block" style="margin-top:12px" onclick="openSession(\''+s.id+'\')">🎯 تسجيل نتيجة الرماية</button>';
   h+='<button class="btn alt block" style="margin-top:8px" onclick="go(\'shfile\',\''+s.id+'\')">📄 ملف الرامي — كل اختباراته</button>';
   if(inRun)h+='<div class="row" style="margin-top:8px"><button class="btn alt" onclick="go(\'run\')">← قائمة المتواجدين</button></div>';
