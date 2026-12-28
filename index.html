@@ -847,14 +847,23 @@ function planBlock(s){
 function rankRows(){
   return S.shooters.map(function(s){
     const ss=s.sessions||[];
-    let bh=null,bp=null,bs=null,bcm=null;
+    let best=null;
     ss.forEach(function(x){
-      if(x.hits!=null&&(bh==null||x.hits>bh))bh=x.hits;
-      if(x.prec!=null&&(bp==null||x.prec>bp))bp=x.prec;
-      if(x.score!=null&&(bs==null||x.score>bs))bs=x.score;
-      if(x.cmAvg!=null&&(bcm==null||x.cmAvg<bcm))bcm=x.cmAvg;
+      if(!best){best=x;return;}
+      const d1=(x.hits==null?-1:x.hits)-(best.hits==null?-1:best.hits);
+      if(d1>0){best=x;return;}
+      if(d1===0){
+        const d2=(x.prec==null?-1:x.prec)-(best.prec==null?-1:best.prec);
+        if(d2>0){best=x;return;}
+        if(d2===0){
+          const xc=(x.cmAvg==null?999:x.cmAvg), bc=(best.cmAvg==null?999:best.cmAvg);
+          if(xc<bc)best=x;
+        }
+      }
     });
-    return {id:s.id,name:s.name||'بدون اسم',hit:bh,prec:bp,score:bs,cm:bcm,n:ss.length};
+    return {id:s.id,name:s.name||'بدون اسم',
+      hit:(best?best.hits:null),prec:(best?best.prec:null),
+      score:(best?best.score:null),cm:(best?best.cmAvg:null),n:ss.length};
   }).filter(function(r){return r.n>0;});
 }
 function viewRank(){
